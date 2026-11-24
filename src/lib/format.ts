@@ -8,32 +8,6 @@ export function formatBRL(cents: number): string {
   return cents.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-/**
- * Converte texto digitado para centavos.
- * Aceita "1.234,56", "1234.56", "1234,56", "1.234, 560" etc.
- * Retorna 0 quando não dá para entender o valor.
- */
-export function parseMoneyToCents(raw: string): number {
-  const cleaned = raw.replace(/[^\d.,]/g, '');
-  if (!cleaned) return 0;
-
-  const lastComma = cleaned.lastIndexOf(',');
-  const lastDot = cleaned.lastIndexOf('.');
-  let normalized = cleaned;
-
-  if (lastComma > -1 && lastDot > -1) {
-    // quem aparecer por último é o separador decimal
-    normalized =
-      lastComma > lastDot ? cleaned.replace(/\./g, '').replace(',', '.') : cleaned.replace(/,/g, '');
-  } else if (lastComma > -1) {
-    normalized = cleaned.replace(/\./g, '').replace(',', '.');
-  }
-
-  const value = Number(normalized);
-  if (!Number.isFinite(value) || value < 0) return 0;
-  return Math.round(value * 100);
-}
-
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** 'YYYY-MM-DD' -> 'DD/MM/AAAA' */

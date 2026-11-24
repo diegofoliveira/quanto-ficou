@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PickerActions, ParticipantPicker } from '@/components/participant-picker';
 import { Button, Card, Chip, ErrorBanner, Input, SectionTitle } from '@/components/ui';
 import { removeReceipts, saveReceipt } from '@/lib/files';
-import { formatBRL, parseMoneyToCents } from '@/lib/format';
+import { formatBRL } from '@/lib/format';
 import { usePalette } from '@/lib/theme';
 import { useQuantoFico } from '@/lib/store';
 import { allocateShares } from '@/lib/split';
@@ -25,7 +25,9 @@ export function ActivityForm({ eventId, participants, activity, onDone }: Props)
   const palette = usePalette();
 
   const [title, setTitle] = useState(activity?.title ?? '');
-  const [amountText, setAmountText] = useState(activity ? (activity.amountCents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '');
+  // entrada estilo caixa registradora: os dígitos digitados são os centavos
+  // (ex.: "1000" = R$ 10,00 · "100000" = R$ 1.000,00) com visual formatado ao vivo
+  const [amountDigits, setAmountDigits] = useState(activity ? String(activity.amountCents) : '');
   const [paidById, setPaidById] = useState(activity?.paidByParticipantId ?? participants[0]?.id ?? '');
   const [splitIds, setSplitIds] = useState<string[]>(activity?.splitWithParticipantIds ?? participants.map((p) => p.id));
   const [uris, setUris] = useState<string[]>(activity?.receiptUris ?? []);
@@ -121,7 +123,7 @@ export function ActivityForm({ eventId, participants, activity, onDone }: Props)
 
   const submit = () => {
     const trimmed = title.trim();
-    const amount = parseMoneyToCents(amountText);
+    const amount = amountDigits ? Number(amountDigits) : 0;
     if (!trimmed) {
       setError('Dê um nome para a atividade.');
       return;
@@ -163,8 +165,8 @@ export function ActivityForm({ eventId, participants, activity, onDone }: Props)
     onDone();
   };
 
-  const amountParsed = parseMoneyToCents(amountText);
-  const previewShares = amountParsed > 0 && splitIds.length > 0 ? allocateShares(amountParsed, splitIds.length) : null;
+  const amountCentsInput = amountDigits ? Number(amountDigits) : 0;
+  const previewShares = amountCentsInput > 0 && splitIds.length > 0 ? allocateShares(amountCentsInput, splitIds.length) : null;
 
   return (
     <Card>
@@ -172,14 +174,23 @@ export function ActivityForm({ eventId, participants, activity, onDone }: Props)
 
       <Input label="O que foi?" value={title} onChangeText={setTitle} placeholder="ex.: Jantar no restaurante" />
 
-      <Input
-        label="Quanto custou (R$)"
-        value={amountText}
-        onChangeText={setAmountText}
-        placeholder="0,00"
-        keyboardType="numeric"
-        hint="ex.: 1.234,56 ou 1234.56"
-      />
+      <View style={styles.moneyWrap}>
+        <Text style={[styles.fieldLabel, { color: palette.mutedText }]}>Quanto custou</Text>
+        <View style={[styles.moneyField, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <Text style={[styles.moneyPrefix, { color: palette.mutedText }]}>R$</Text>
+          <TextInput
+            value={amountDigits ? formatBRL(amountCentsInput) : ''}
+            onChangeText={(text) => setAmountDigits(text.replace(/\D/g, '').slice(0, 12))}
+            placeholder="0,00"
+            placeholderTextColor={palette.mutedText}
+            keyboardType="number-pad"
+            style={[styles.moneyInput, { color: palette.text }]}
+          />
+        </View>
+        <Text style={[styles.moneyHint, { color: palette.mutedText }]}>
+          os dois últimos dígitos são os centavos · ex.: 1500 = R$ 15,00 · 100000 = R$ 1.000,00
+        </Text>
+      </View>
 
       <View style={{ gap: 8 }}>
         <SectionTitle>Quem pagou</SectionTitle>
@@ -241,6 +252,20 @@ export function ActivityForm({ eventId, participants, activity, onDone }: Props)
 const styles = StyleSheet.create({
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   preview: { fontSize: 13, fontStyle: 'italic' },
+  moneyWrap: { gap: 6 },
+  fieldLabel: { fontSize: 13, fontWeight: '600' },
+  moneyField: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  moneyPrefix: { fontSize: 15, fontWeight: '700' },
+  moneyInput: { flex: 1, fontSize: 17, padding: 0 },
+  moneyHint: { fontSize: 12 },
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   thumbRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   thumbWrap: { width: 84, height: 84 },
