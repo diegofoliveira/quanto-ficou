@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Image } from 'expo-image';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { ActivityForm } from '@/components/activity-form';
@@ -14,6 +14,8 @@ export default function ActivityDetailScreen() {
   const { id, activityId } = useLocalSearchParams<{ id: string; activityId: string }>();
   const palette = usePalette();
   const [editing, setEditing] = useState(false);
+  // confirmação dentro da tela (o diálogo nativo falhou em silêncio em alguns aparelhos)
+  const [confirming, setConfirming] = useState(false);
 
   const events = useQuantoFico((s) => s.events);
   const allParticipants = useQuantoFico((s) => s.participants);
@@ -48,14 +50,9 @@ export default function ActivityDetailScreen() {
     minute: '2-digit',
   });
 
-  const confirmDelete = () => {
-    Alert.alert('Excluir atividade', `Excluir "${activity.title}"?`, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Excluir', style: 'destructive', onPress: () => {
-        deleteActivity(activity.id);
-        router.back();
-      } },
-    ]);
+  const performDelete = () => {
+    deleteActivity(activity.id);
+    router.back();
   };
 
   if (editing) {
@@ -116,10 +113,22 @@ export default function ActivityDetailScreen() {
         )}
       </Card>
 
-      <View style={styles.actions}>
-        <Button label="Editar" variant="secondary" onPress={() => setEditing(true)} />
-        <Button label="Excluir" variant="danger" onPress={confirmDelete} />
-      </View>
+      {confirming ? (
+        <View style={[styles.confirmBox, { backgroundColor: palette.dangerSoft, borderColor: palette.danger }]}>
+          <Text style={[styles.confirmText, { color: palette.danger }]}>
+            Excluir "{activity.title}"? Os comprovantes dela também serão apagados.
+          </Text>
+          <View style={styles.actions}>
+            <Button label="Cancelar" variant="secondary" onPress={() => setConfirming(false)} />
+            <Button label="Excluir de vez" variant="danger" onPress={performDelete} />
+          </View>
+        </View>
+      ) : (
+        <View style={styles.actions}>
+          <Button label="Editar" variant="secondary" onPress={() => setEditing(true)} />
+          <Button label="Excluir" variant="danger" onPress={() => setConfirming(true)} />
+        </View>
+      )}
     </ScrollScreen>
   );
 }
@@ -136,4 +145,6 @@ const styles = StyleSheet.create({
   thumbRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   thumb: { width: 96, height: 96, borderRadius: 12 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
+  confirmBox: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 10 },
+  confirmText: { fontSize: 14, fontWeight: '600' },
 });

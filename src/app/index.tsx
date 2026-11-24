@@ -1,4 +1,5 @@
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { Badge, Card, EmptyState, Screen, SectionTitle } from '@/components/ui';
@@ -14,11 +15,12 @@ export default function EventsScreen() {
   const activities = useQuantoFico((s) => s.activities);
   const deleteEvent = useQuantoFico((s) => s.deleteEvent);
 
-  const confirmDelete = (eventId: string, name: string) => {
-    Alert.alert('Excluir evento', `Excluir "${name}" e todas as atividades dele?`, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Excluir', style: 'destructive', onPress: () => deleteEvent(eventId) },
-    ]);
+  // exclusão inline (confirmação dentro da tela, sem diálogo nativo)
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+
+  const openEvent = (eventId: string) => {
+    setPendingDeleteId(null);
+    router.push(`/evento/${eventId}`);
   };
 
   return (
@@ -42,8 +44,8 @@ export default function EventsScreen() {
               return (
                 <Pressable
                   key={event.id}
-                  onPress={() => router.push(`/evento/${event.id}`)}
-                  onLongPress={() => confirmDelete(event.id, event.name)}
+                  onPress={() => openEvent(event.id)}
+                  onLongPress={() => setPendingDeleteId(event.id)}
                 >
                   <Card>
                     <View style={styles.cardHeader}>
@@ -57,6 +59,20 @@ export default function EventsScreen() {
                       </Text>
                       <Text style={[styles.eventTotal, { color: palette.primary }]}>{formatBRL(total)}</Text>
                     </View>
+                    {pendingDeleteId === event.id ? (
+                      <View style={styles.confirmRow}>
+                        <Text style={[styles.confirmText, { color: palette.danger }]}>Excluir o evento e tudo dentro dele?</Text>
+                        <Pressable
+                          onPress={() => deleteEvent(event.id)}
+                          style={[styles.pill, { backgroundColor: palette.danger }]}
+                        >
+                          <Text style={[styles.pillLabel, { color: '#FFFFFF' }]}>Excluir</Text>
+                        </Pressable>
+                        <Pressable onPress={() => setPendingDeleteId(null)} style={[styles.pill, { backgroundColor: palette.chip }]}>
+                          <Text style={[styles.pillLabel, { color: palette.primary }]}>Cancelar</Text>
+                        </Pressable>
+                      </View>
+                    ) : null}
                   </Card>
                 </Pressable>
               );
@@ -82,6 +98,10 @@ const styles = StyleSheet.create({
   eventMeta: { fontSize: 13 },
   cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   eventTotal: { fontSize: 16, fontWeight: '800' },
+  confirmRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 6 },
+  confirmText: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
+  pill: { borderRadius: 999, paddingVertical: 6, paddingHorizontal: 14 },
+  pillLabel: { fontSize: 13, fontWeight: '700' },
   fab: {
     position: 'absolute',
     right: 24,
