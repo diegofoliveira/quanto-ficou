@@ -8,6 +8,41 @@ export function formatBRL(cents: number): string {
   return cents.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+/**
+ * Interpreta o texto digitado como valor em reais (pt-BR):
+ * - "1000"      -> R$ 1.000,00
+ * - "1000,50"   -> R$ 1.000,50
+ * - "1000.50"   -> R$ 1.000,50
+ * - "1.000,50"  -> R$ 1.000,50
+ * - "2,5"       -> R$ 2,50
+ * - "1.000.000" -> R$ 1.000.000,00 (separador de milhar)
+ * Retorna centavos — null quando não dá para entender.
+ */
+const THOUSANDS_INPUT_RE = /^\d{1,3}([.,]\d{3})+$/;
+
+export function parseMoneyInputToCents(raw: string): number | null {
+  const cleaned = raw.replace(/[^\d.,]/g, '');
+  if (!cleaned || !/\d/.test(cleaned)) return null;
+
+  const lastComma = cleaned.lastIndexOf(',');
+  const lastDot = cleaned.lastIndexOf('.');
+  let normalized: string;
+
+  if (lastComma > -1 && lastDot > -1) {
+    // o separador que aparece por último é o decimal
+    if (lastComma > lastDot) normalized = cleaned.replace(/\./g, '').replace(',', '.');
+    else normalized = cleaned.replace(/,/g, '');
+  } else if (THOUSANDS_INPUT_RE.test(cleaned)) {
+    normalized = cleaned.replace(/[.,]/g, '');
+  } else {
+    normalized = cleaned.replace(',', '.');
+  }
+
+  const value = Number(normalized);
+  if (!Number.isFinite(value) || value < 0) return null;
+  return Math.round(value * 100);
+}
+
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** 'YYYY-MM-DD' -> 'DD/MM/AAAA' */

@@ -6,7 +6,7 @@ import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { PickerActions, ParticipantPicker } from '@/components/participant-picker';
 import { Button, Card, Chip, ErrorBanner, Input, SectionTitle } from '@/components/ui';
 import { removeReceipts, saveReceipt } from '@/lib/files';
-import { formatBRL } from '@/lib/format';
+import { formatBRL, parseMoneyInputToCents } from '@/lib/format';
 import { usePalette } from '@/lib/theme';
 import { useQuantoFico } from '@/lib/store';
 import { allocateShares } from '@/lib/split';
@@ -20,14 +20,19 @@ interface Props {
   onDone: () => void;
 }
 
+/** Valor em centavos -> texto pronto para o campo (100000 -> "1000" · 100050 -> "1.000,50"). */
+function amountTextFromCents(cents: number): string {
+  const reais = cents / 100;
+  return Number.isInteger(reais) ? String(reais) : reais.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+}
+
 /** Formulário usado para criar e editar atividades (gasto + divisão + comprovantes). */
 export function ActivityForm({ eventId, participants, activity, onDone }: Props) {
   const palette = usePalette();
 
   const [title, setTitle] = useState(activity?.title ?? '');
-  // entrada estilo caixa registradora: os dígitos digitados são os centavos
-  // (ex.: "1000" = R$ 10,00 · "100000" = R$ 1.000,00) com visual formatado ao vivo
-  const [amountDigits, setAmountDigits] = useState(activity ? String(activity.amountCents) : '');
+  // valor digitado em reais: "1000" = R$ 1.000,00 · aceita decimais com vírgula ou ponto
+  const [amountText, setAmountText] = useState(activity ? amountTextFromCents(activity.amountCents) : '');
   const [paidById, setPaidById] = useState(activity?.paidByParticipantId ?? participants[0]?.id ?? '');
   const [splitIds, setSplitIds] = useState<string[]>(activity?.splitWithParticipantIds ?? participants.map((p) => p.id));
   const [uris, setUris] = useState<string[]>(activity?.receiptUris ?? []);
@@ -123,7 +128,7 @@ export function ActivityForm({ eventId, participants, activity, onDone }: Props)
 
   const submit = () => {
     const trimmed = title.trim();
-    const amount = amountDigits ? Number(amountDigits) : 0;
+    const amount = parseMoneyInputToCents(amountText) ?? 0;
     if (!trimmed) {
       setError('Dê um nome para a atividade.');
       return;
@@ -165,7 +170,7 @@ export function ActivityForm({ eventId, participants, activity, onDone }: Props)
     onDone();
   };
 
-  const amountCentsInput = amountDigits ? Number(amountDigits) : 0;
+  const amountCentsInput = parseMoneyInputToCents(amountText) ?? 0;
   const previewShares = amountCentsInput > 0 && splitIds.length > 0 ? allocateShares(amountCentsInput, splitIds.length) : null;
 
   return (
@@ -179,17 +184,23 @@ export function ActivityForm({ eventId, participants, activity, onDone }: Props)
         <View style={[styles.moneyField, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <Text style={[styles.moneyPrefix, { color: palette.mutedText }]}>R$</Text>
           <TextInput
-            value={amountDigits ? formatBRL(amountCentsInput) : ''}
-            onChangeText={(text) => setAmountDigits(text.replace(/\D/g, '').slice(0, 12))}
+            value={amountText}
+            onChangeText={setAmountText}
             placeholder="0,00"
             placeholderTextColor={palette.mutedText}
-            keyboardType="number-pad"
+            keyboardType="decimal-pad"
             style={[styles.moneyInput, { color: palette.text }]}
           />
         </View>
-        <Text style={[styles.moneyHint, { color: palette.mutedText }]}>
-          os dois últimos dígitos são os centavos · ex.: 1500 = R$ 15,00 · 100000 = R$ 1.000,00
-        </Text>
+        {amountCentsInput > 0 ? (
+          <Text style={[styles.moneyHint, { color: palette.primary, fontWeight: '700' }]}>
+            valor: R$ {formatBRL(amountCentsInput)}
+          </Text>
+        ) : (
+          <Text style={[styles.moneyHint, { color: palette.mutedText }]}>
+            em reais: 1000 = R$ 1.000,00 · 1000,50 = R$ 1.000,50
+          </Text>
+        )}
       </View>
 
       <View style={{ gap: 8 }}>
