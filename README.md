@@ -1,0 +1,70 @@
+# Quanto Fico 💸
+
+App para eventos (viagem, festa, saída...) em que cada participante lança atividades
+com o custo, escolhe **quem divide a conta** e anexa **fotos dos comprovantes**.
+O app calcula o total por participante e sugere quem paga quem.
+
+Feito com **Expo (React Native) + TypeScript**, com um único código que roda
+no **Android e no iPhone**.
+
+## Funcionalidades (fase 1 — offline)
+
+- ✅ Criar eventos com nome, tipo e período (opcional)
+- ✅ Adicionar/remover participantes
+- ✅ Lançar atividades: nome, valor, quem pagou e quem divide (divisão igual)
+- ✅ Anexar fotos dos comprovantes (câmera ou galeria)
+- ✅ Resumo do evento: total, saldo de cada pessoa ("a receber" / "deve")
+- ✅ Sugestão de acerto ("Ana paga R$ 40 para Bob")
+- ✅ Salvar tudo no próprio celular (funciona sem internet)
+
+No MVP fase 1 os dados ficam **no aparelho** — a estrutura já foi preparada para a
+fase 2 (login e sincronização entre participantes, ex. com Supabase).
+
+## Rodando no seu celular
+
+1. Instale o app **Expo Go**:
+   - [Google Play (Android)](https://play.google.com/store/apps/details?id=host.exp.exponent)
+   - [App Store (iPhone)](https://apps.apple.com/app/expo-go/id982107779)
+2. Neste projeto, rodar:
+   ```bash
+   npm install
+   npx expo start
+   ```
+3. Abra o **Expo Go** no celular e escaneie o QR code que aparece no terminal.
+   - iPhone: também dá para abrir direto pela câmera do aparelho.
+   - O celular e o computador precisam estar na mesma rede Wi-Fi.
+
+As primeiras aberturas do bundle demoram um pouco; depois é quase instantâneo.
+
+## Estrutura principal
+
+```
+src/
+  app/                       rotas (expo-router, baseado em arquivos)
+    index.tsx                lista de eventos
+    evento/novo.tsx          criar evento
+    evento/[id].tsx          detalhe: resumo, saldos, acerto, atividades
+    evento/[id]/participantes.tsx
+    evento/[id]/atividade/nova.tsx          lançar atividade
+    evento/[id]/atividade/[activityId].tsx  ver/editar/excluir atividade
+  lib/
+    types.ts                 tipos: Evento, Participante, Atividade
+    store.ts                 dados + persistência (zustand + AsyncStorage)
+    split.ts                 divisão em centavos, saldos e acerto sugerido
+    format.ts                moeda/datas (pt-BR)
+    files.ts                 cópia dos comprovantes (expo-file-system)
+    theme.ts                 paleta clara/escura
+  components/
+    ui.tsx                   botões, inputs, cards, chips...
+    participant-picker.tsx   seleção de participantes
+    activity-form.tsx        formulário de atividade (criar/editar)
+```
+
+## Próximos passos (fase 2+)
+
+1. **Login + sync com Supabase**: auth (e-mail/Google), tabelas `events`,
+   `participants`, `activities`, `activity_shares` e Storage para os comprovantes
+   (RLS por evento).
+2. **Convite por link/QR** para outras pessoas entrarem no mesmo evento.
+3. **Build de produção** com EAS: `npx eas build` (APK/IPA) e envio às lojas.
+4. Divisão com pesos/percentuais e "quem pagou o quê" por item.
