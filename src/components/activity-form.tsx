@@ -194,7 +194,7 @@ export function ActivityForm({ eventId, participants, activity, onDone }: Props)
         </View>
         {amountCentsInput > 0 ? (
           <Text style={[styles.moneyHint, { color: palette.primary, fontWeight: '700' }]}>
-            valor: R$ {formatBRL(amountCentsInput)}
+            valor: {formatBRL(amountCentsInput)}
           </Text>
         ) : (
           <Text style={[styles.moneyHint, { color: palette.mutedText }]}>

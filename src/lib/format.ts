@@ -5,7 +5,7 @@ export function createId(): string {
 
 /** Formata centavos como moeda brasileira: 123456 -> "R$ 1.234,56" */
 export function formatBRL(cents: number): string {
-  return cents.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
 /**
