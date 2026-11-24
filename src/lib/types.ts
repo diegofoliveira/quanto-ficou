@@ -40,6 +40,20 @@ export interface Activity {
   createdAt: string;
 }
 
+export interface Payment {
+  id: string;
+  eventId: string;
+  /** quem pagou */
+  fromParticipantId: string;
+  /** quem recebeu */
+  toParticipantId: string;
+  amountCents: number;
+  /** comprovantes do pagamento (pix, print, recibo...) */
+  receiptUris: string[];
+  date: string; // ISO
+  createdAt: string;
+}
+
 export const eventKindLabel = (event: AppEvent): string => {
   const found = EVENT_KINDS.find((k) => k.value === event.kind);
   return found ? `${found.icon} ${found.label}` : '📌 Outro';

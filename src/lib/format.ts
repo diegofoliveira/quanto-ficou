@@ -8,6 +8,12 @@ export function formatBRL(cents: number): string {
   return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+/** Valor em centavos -> texto pronto para campo em reais (100000 -> "1000" · 100050 -> "1.000,50"). */
+export function reaisInputFromCents(cents: number): string {
+  const reais = cents / 100;
+  return Number.isInteger(reais) ? String(reais) : reais.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+}
+
 /**
  * Interpreta o texto digitado como valor em reais (pt-BR):
  * - "1000"      -> R$ 1.000,00

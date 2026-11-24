@@ -16,12 +16,14 @@ export default function ParticipantsScreen() {
   const events = useQuantoFico((s) => s.events);
   const allParticipants = useQuantoFico((s) => s.participants);
   const allActivities = useQuantoFico((s) => s.activities);
+  const allPayments = useQuantoFico((s) => s.payments);
   const addParticipant = useQuantoFico((s) => s.addParticipant);
   const removeParticipant = useQuantoFico((s) => s.removeParticipant);
 
   const event = useMemo(() => events.find((e) => e.id === id), [events, id]);
   const participants = useMemo(() => allParticipants.filter((p) => p.eventId === id), [allParticipants, id]);
   const activities = useMemo(() => allActivities.filter((a) => a.eventId === id), [allActivities, id]);
+  const payments = useMemo(() => allPayments.filter((p) => p.eventId === id), [allPayments, id]);
 
   if (!event) {
     return (
@@ -48,13 +50,15 @@ export default function ParticipantsScreen() {
   };
 
   const confirmRemove = (participantId: string, participantName: string) => {
-    const references = activities.filter(
-      (a) => a.paidByParticipantId === participantId || a.splitWithParticipantIds.includes(participantId),
-    ).length;
-    if (references > 0) {
+    const referenceCount =
+      activities.filter(
+        (a) => a.paidByParticipantId === participantId || a.splitWithParticipantIds.includes(participantId),
+      ).length +
+      payments.filter((p) => p.fromParticipantId === participantId || p.toParticipantId === participantId).length;
+    if (referenceCount > 0) {
       Alert.alert(
         'Não dá para remover',
-        `${participantName} está em ${references} ${references === 1 ? 'atividade' : 'atividades'}. Exclua ou corrija essas atividades primeiro.`,
+        `${participantName} aparece em ${referenceCount} lançamentos (atividades e/ou pagamentos). Exclua ou corrija esses registros primeiro.`,
       );
       return;
     }

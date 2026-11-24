@@ -4,7 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { createId } from './format';
 import { removeReceipts } from './files';
-import type { Activity, AppEvent, EventKind, Participant } from './types';
+import type { Activity, AppEvent, EventKind, Participant, Payment } from './types';
 
 interface NewEventInput {
   name: string;
@@ -23,10 +23,19 @@ interface NewActivityInput {
   date?: string;
 }
 
+interface NewPaymentInput {
+  eventId: string;
+  fromParticipantId: string;
+  toParticipantId: string;
+  amountCents: number;
+  receiptUris: string[];
+}
+
 interface QuantoFicoState {
   events: AppEvent[];
   participants: Participant[];
   activities: Activity[];
+  payments: Payment[];
 
   addEvent(input: NewEventInput): AppEvent;
   deleteEvent(id: string): void;
@@ -43,6 +52,9 @@ interface QuantoFicoState {
   ): void;
   deleteActivity(id: string): void;
 
+  addPayment(input: NewPaymentInput): Payment;
+  deletePayment(id: string): void;
+
   resetAll(): void;
 }
 
@@ -52,6 +64,7 @@ export const useQuantoFico = create<QuantoFicoState>()(
       events: [],
       participants: [],
       activities: [],
+      payments: [],
 
       addEvent: ({ name, kind, startDate, endDate }) => {
         const event: AppEvent = {
@@ -83,14 +96,19 @@ export const useQuantoFico = create<QuantoFicoState>()(
 
       deleteEvent: (id) => {
         set((s) => {
-          const receipts = s.activities
+          const activityReceipts = s.activities
             .filter((a) => a.eventId === id)
             .flatMap((a) => a.receiptUris);
+          const paymentReceipts = s.payments
+            .filter((p) => p.eventId === id)
+            .flatMap((p) => p.receiptUris);
+          const receipts = [...activityReceipts, ...paymentReceipts];
           if (receipts.length > 0) void removeReceipts(receipts);
           return {
             events: s.events.filter((e) => e.id !== id),
             participants: s.participants.filter((p) => p.eventId !== id),
             activities: s.activities.filter((a) => a.eventId !== id),
+            payments: s.payments.filter((p) => p.eventId !== id),
           };
         });
       },
@@ -152,11 +170,39 @@ export const useQuantoFico = create<QuantoFicoState>()(
         });
       },
 
+      addPayment: ({ eventId, fromParticipantId, toParticipantId, amountCents, receiptUris }) => {
+        const payment: Payment = {
+          id: createId(),
+          eventId,
+          fromParticipantId,
+          toParticipantId,
+          amountCents,
+          receiptUris,
+          date: new Date().toISOString(),
+          createdAt: new Date().toISOString(),
+        };
+        set((s) => ({ payments: [payment, ...s.payments] }));
+        return payment;
+      },
+
+      deletePayment: (id) => {
+        set((s) => {
+          const payment = s.payments.find((p) => p.id === id);
+          if (payment && payment.receiptUris.length > 0) {
+            void removeReceipts(payment.receiptUris);
+          }
+          return { payments: s.payments.filter((p) => p.id !== id) };
+        });
+      },
+
       resetAll: () => {
         set((s) => {
-          const receipts = s.activities.flatMap((a) => a.receiptUris);
+          const receipts = [
+            ...s.activities.flatMap((a) => a.receiptUris),
+            ...s.payments.flatMap((p) => p.receiptUris),
+          ];
           if (receipts.length > 0) void removeReceipts(receipts);
-          return { events: [], participants: [], activities: [] };
+          return { events: [], participants: [], activities: [], payments: [] };
         });
       },
     }),
@@ -167,6 +213,7 @@ export const useQuantoFico = create<QuantoFicoState>()(
         events: s.events,
         participants: s.participants,
         activities: s.activities,
+        payments: s.payments,
       }),
     },
   ),

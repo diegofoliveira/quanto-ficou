@@ -6,7 +6,7 @@ import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { PickerActions, ParticipantPicker } from '@/components/participant-picker';
 import { Button, Card, Chip, ErrorBanner, Input, SectionTitle } from '@/components/ui';
 import { removeReceipts, saveReceipt } from '@/lib/files';
-import { formatBRL, parseMoneyInputToCents } from '@/lib/format';
+import { formatBRL, parseMoneyInputToCents, reaisInputFromCents } from '@/lib/format';
 import { usePalette } from '@/lib/theme';
 import { useQuantoFico } from '@/lib/store';
 import { allocateShares } from '@/lib/split';
@@ -20,19 +20,13 @@ interface Props {
   onDone: () => void;
 }
 
-/** Valor em centavos -> texto pronto para o campo (100000 -> "1000" · 100050 -> "1.000,50"). */
-function amountTextFromCents(cents: number): string {
-  const reais = cents / 100;
-  return Number.isInteger(reais) ? String(reais) : reais.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
-}
-
 /** Formulário usado para criar e editar atividades (gasto + divisão + comprovantes). */
 export function ActivityForm({ eventId, participants, activity, onDone }: Props) {
   const palette = usePalette();
 
   const [title, setTitle] = useState(activity?.title ?? '');
   // valor digitado em reais: "1000" = R$ 1.000,00 · aceita decimais com vírgula ou ponto
-  const [amountText, setAmountText] = useState(activity ? amountTextFromCents(activity.amountCents) : '');
+  const [amountText, setAmountText] = useState(activity ? reaisInputFromCents(activity.amountCents) : '');
   const [paidById, setPaidById] = useState(activity?.paidByParticipantId ?? participants[0]?.id ?? '');
   const [splitIds, setSplitIds] = useState<string[]>(activity?.splitWithParticipantIds ?? participants.map((p) => p.id));
   const [uris, setUris] = useState<string[]>(activity?.receiptUris ?? []);
