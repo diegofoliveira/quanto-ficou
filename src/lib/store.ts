@@ -30,6 +30,8 @@ interface QuantoFicoState {
 
   addEvent(input: NewEventInput): AppEvent;
   deleteEvent(id: string): void;
+  finalizeEvent(id: string): void;
+  reopenEvent(id: string): void;
 
   addParticipant(eventId: string, name: string): Participant;
   removeParticipant(id: string): void;
@@ -59,9 +61,24 @@ export const useQuantoFico = create<QuantoFicoState>()(
           startDate,
           endDate,
           createdAt: new Date().toISOString(),
+          finalizedAt: null,
         };
         set((s) => ({ events: [event, ...s.events] }));
         return event;
+      },
+
+      finalizeEvent: (id) => {
+        set((s) => ({
+          events: s.events.map((e) =>
+            e.id === id && !e.finalizedAt ? { ...e, finalizedAt: new Date().toISOString() } : e,
+          ),
+        }));
+      },
+
+      reopenEvent: (id) => {
+        set((s) => ({
+          events: s.events.map((e) => (e.id === id ? { ...e, finalizedAt: null } : e)),
+        }));
       },
 
       deleteEvent: (id) => {

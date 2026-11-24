@@ -14,6 +14,8 @@ export interface AppEvent {
   startDate: string | null;
   endDate: string | null;
   createdAt: string;
+  /** ISO — momento do fechamento do evento; ausente/null = aberto */
+  finalizedAt?: string | null;
 }
 
 export interface Participant {

@@ -53,6 +53,7 @@ export default function EventsScreen() {
                       <Badge tone="brand">{eventKindLabel(event)}</Badge>
                     </View>
                     {period ? <Text style={[styles.eventMeta, { color: palette.mutedText }]}>{period}</Text> : null}
+                    {event.finalizedAt ? <Badge tone="positive">✅ finalizado</Badge> : null}
                     <View style={styles.cardFooter}>
                       <Text style={[styles.eventMeta, { color: palette.mutedText }]}>
                         {members} {members === 1 ? 'participante' : 'participantes'}

@@ -25,6 +25,7 @@ export default function RootLayout() {
         <Stack.Screen name="evento/novo" options={{ title: 'Novo evento' }} />
         <Stack.Screen name="evento/[id]" options={{ title: 'Evento' }} />
         <Stack.Screen name="evento/[id]/participantes" options={{ title: 'Participantes' }} />
+        <Stack.Screen name="evento/[id]/relatorio" options={{ title: 'Relatório' }} />
         <Stack.Screen name="evento/[id]/atividade/nova" options={{ title: 'Nova atividade' }} />
         <Stack.Screen name="evento/[id]/atividade/[activityId]" options={{ title: 'Atividade' }} />
       </Stack>

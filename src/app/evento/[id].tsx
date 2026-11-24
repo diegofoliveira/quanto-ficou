@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 
@@ -15,6 +15,10 @@ export default function EventDetailScreen() {
   const events = useQuantoFico((s) => s.events);
   const allParticipants = useQuantoFico((s) => s.participants);
   const allActivities = useQuantoFico((s) => s.activities);
+  const finalizeEvent = useQuantoFico((s) => s.finalizeEvent);
+
+  // confirmação inline para finalizar o evento
+  const [confirmingFinalize, setConfirmingFinalize] = useState(false);
 
   const event = useMemo(() => events.find((e) => e.id === id), [events, id]);
   const participants = useMemo(() => allParticipants.filter((p) => p.eventId === id), [allParticipants, id]);
@@ -36,6 +40,12 @@ export default function EventDetailScreen() {
 
   const total = activities.reduce((sum, a) => sum + a.amountCents, 0);
 
+  const performFinalize = () => {
+    finalizeEvent(event.id);
+    setConfirmingFinalize(false);
+    router.push(`/evento/${id}/relatorio`);
+  };
+
   return (
     <ScrollScreen>
       <Stack.Screen options={{ title: event.name }} />
@@ -47,9 +57,17 @@ export default function EventDetailScreen() {
           {activities.length} {activities.length === 1 ? 'atividade' : 'atividades'} ·{' '}
           {participants.length} {participants.length === 1 ? 'participante' : 'participantes'}
         </Text>
+        {event.finalizedAt ? (
+          <Text style={[styles.finalizedNote, { color: palette.success }]}>✅ Evento finalizado — lançamentos bloqueados</Text>
+        ) : null}
         <View style={styles.rowButtons}>
-          <Button label="＋ Atividade" small onPress={() => router.push(`/evento/${id}/atividade/nova`)} />
-          <Button label="Participantes" variant="secondary" small onPress={() => router.push(`/evento/${id}/participantes`)} />
+          {!event.finalizedAt ? (
+            <>
+              <Button label="＋ Atividade" small onPress={() => router.push(`/evento/${id}/atividade/nova`)} />
+              <Button label="Participantes" variant="secondary" small onPress={() => router.push(`/evento/${id}/participantes`)} />
+            </>
+          ) : null}
+          <Button label="Relatório" variant="secondary" small onPress={() => router.push(`/evento/${id}/relatorio`)} />
         </View>
       </Card>
 
@@ -120,6 +138,22 @@ export default function EventDetailScreen() {
           ))
         )}
       </Card>
+
+      {!event.finalizedAt ? (
+        confirmingFinalize ? (
+          <View style={[styles.finalizeBox, { backgroundColor: palette.successSoft, borderColor: palette.success }]}>
+            <Text style={[styles.finalizeText, { color: palette.text }]}>
+              Finalizar "{event.name}"? O relatório de acerto será gerado e novos lançamentos ficam bloqueados.
+            </Text>
+            <View style={styles.rowButtons}>
+              <Button label="Cancelar" variant="secondary" small onPress={() => setConfirmingFinalize(false)} />
+              <Button label="Finalizar e ver relatório" small onPress={performFinalize} />
+            </View>
+          </View>
+        ) : (
+          <Button label="🏁 Finalizar evento" variant="secondary" onPress={() => setConfirmingFinalize(true)} />
+        )
+      ) : null}
     </ScrollScreen>
   );
 }
@@ -134,4 +168,7 @@ const styles = StyleSheet.create({
   activityRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingVertical: 10 },
   activityTitle: { fontSize: 16, fontWeight: '700' },
   activityAmount: { fontSize: 15, fontWeight: '800' },
+  finalizedNote: { fontSize: 14, fontWeight: '700' },
+  finalizeBox: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 10 },
+  finalizeText: { fontSize: 14, fontWeight: '600' },
 });
