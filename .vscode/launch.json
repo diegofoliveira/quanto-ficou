@@ -1,0 +1,23 @@
+{
+  // Depuração do Quanto Fico (Expo / React Native)
+  //
+  // Pré-requisito: instale a extensão "React Native Tools" (msjsdiag.vscode-react-native) —
+  // o VS Code sugere quando abrir o projeto (véu de recomendações no canto inferior direito).
+  //
+  // Fluxo de uso:
+  //   1) Rode a task "Expo: iniciar dev server" (Ctrl+Shift+B via tasks, ou `npx expo start`);
+  //   2) Abra o app no Expo Go no celular, escaneando o QR;
+  //   3) No VS Code, escolha a configuração abaixo e aperte F5 (Run and Debug);
+  //   4) Breakpoints, console, inspeção de variáveis aparecem aqui — o app "pausa" no ponto.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Expo: anexar ao app (Metro :8081)",
+      "cwd": "${workspaceFolder}",
+      "type": "reactnative",
+      "request": "attach",
+      "devServerPort": 8081,
+      "sourceMaps": true
+    }
+  ]
+}

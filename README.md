@@ -36,6 +36,19 @@ fase 2 (login e sincronização entre participantes, ex. com Supabase).
 
 As primeiras aberturas do bundle demoram um pouco; depois é quase instantâneo.
 
+## Depurando no VS Code
+
+O projeto já vem com `.vscode/launch.json`, `tasks.json` e recomendações de extensão.
+
+1. Abra o projeto no VS Code e aceite a sugestão de instalar as extensões
+   **React Native Tools** e **Expo Tools** (ou instale manualmente).
+2. Rode a task **`Expo: iniciar dev server`** (Ctrl+Shift+B ou menu Terminal → Run Task)
+   — equivalente a `npx expo start`.
+3. Abra o app no celular pelo Expo Go (QR code).
+4. Vá na aba **Run and Debug** (F5), escolha **"Expo: anexar ao app (Metro :8081)"** e o VS Code
+   se conecta ao bundle rodando no celular: breakpoints, console, stack e inspeção de variáveis.
+5. Tasks úteis: `Expo: iniciar dev server (limpar cache)` e `TypeScript: verificar tipos`.
+
 ## Estrutura principal
 
 ```

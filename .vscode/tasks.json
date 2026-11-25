@@ -1,0 +1,49 @@
+{
+  // Tasks do Quanto Fico
+  //  - "Expo: iniciar dev server": sobe o bundler (roda indefinidamente até você parar);
+  //    encadeie com a config de launch "Expo: anexar ao app" quando quiser depurar.
+  //  - "Expo: iniciar dev server (limpar cache)": para estados incoerentes do bundler.
+  //  - "TypeScript: verificar tipos": roda tsc --noEmit e retorna os erros no Problems.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Expo: iniciar dev server",
+      "type": "shell",
+      "command": "npx expo start",
+      "isBackground": true,
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": { "EXPO_NO_TELEMETRY": "1" }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "detail": "Sobe o Metro/bundler do Expo (--clear se ficar estranho)"
+    },
+    {
+      "label": "Expo: iniciar dev server (limpar cache)",
+      "type": "shell",
+      "command": "npx expo start --clear",
+      "isBackground": true,
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": { "EXPO_NO_TELEMETRY": "1" }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "detail": "Inicia o dev server limpando o cache do bundler"
+    },
+    {
+      "label": "TypeScript: verificar tipos",
+      "type": "shell",
+      "command": "npx tsc --noEmit",
+      "problemMatcher": [],
+      "detail": "Confere os tipos sem gerar build"
+    }
+  ]
+}
