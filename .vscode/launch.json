@@ -1,14 +1,19 @@
 {
   // Depuração do Quanto Fico (Expo / React Native)
   //
-  // Pré-requisito: instale a extensão "React Native Tools" (msjsdiag.vscode-react-native) —
-  // o VS Code sugere quando abrir o projeto (véu de recomendações no canto inferior direito).
+  // Pré-requisito: extensão "React Native Tools" (msjsdiag.vscode-react-native) atualizada.
   //
   // Fluxo de uso:
-  //   1) Rode a task "Expo: iniciar dev server" (Ctrl+Shift+B via tasks, ou `npx expo start`);
+  //   1) Rode a task "Expo: iniciar dev server" (ou `npx expo start` no terminal);
   //   2) Abra o app no Expo Go no celular, escaneando o QR;
   //   3) No VS Code, escolha a configuração abaixo e aperte F5 (Run and Debug);
   //   4) Breakpoints, console, inspeção de variáveis aparecem aqui — o app "pausa" no ponto.
+  //
+  // ✗ Erro "spawn EINVAL (error code 1410)" no Windows ao anexar?
+  //   Bug conhecido da extensão com Node ≥ 20.12/22 (shims .cmd) — corrigido nas versões
+  //   recentes dela (fix do cross-spawn). Atualize a extensão e dê "Reload window".
+  //   Alternativa IMEDIATA sem extensão: no terminal do `npx expo start`, pressione "j"
+  //   para abrir o JS Debugger (Chrome DevTools) já apontando para o app.
   "version": "0.2.0",
   "configurations": [
     {
