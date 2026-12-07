@@ -1,23 +1,35 @@
 {
-  // Depuração do Quanto Fico (Expo / React Native)
+  // Depuração do Quanto Fico (Expo / React Native) — dois caminhos:
   //
-  // Pré-requisito: extensão "React Native Tools" (msjsdiag.vscode-react-native) atualizada.
+  // 1) "anexar (CDP nativo, sem extensão)" — RECOMENDADO no Windows.
+  //    Usa o depurador embutido do VS Code falando direto com o protocolo de debug
+  //    do Metro (:8081/json). Testado: o Metro expõe /json/version (CDP 1.1).
+  //    Não depende da extensão React Native Tools, que está com "spawn EINVAL"
+  //    no Windows (Node 22 + shims .cmd; só corrigida em versões novas dela).
+  //    Fluxo: task "Expo: iniciar dev server" → app aberto no Expo Go (QR) → F5.
+  //    Obs.: com o app fechado no celular, o VS Code reclama de "no target" — normal.
+  //    Se os breakpoints ficarem cinza (unbound), avisar para ajustar os overrides
+  //    de source map.
   //
-  // Fluxo de uso:
-  //   1) Rode a task "Expo: iniciar dev server" (ou `npx expo start` no terminal);
-  //   2) Abra o app no Expo Go no celular, escaneando o QR;
-  //   3) No VS Code, escolha a configuração abaixo e aperte F5 (Run and Debug);
-  //   4) Breakpoints, console, inspeção de variáveis aparecem aqui — o app "pausa" no ponto.
-  //
-  // ✗ Erro "spawn EINVAL (error code 1410)" no Windows ao anexar?
-  //   Bug conhecido da extensão com Node ≥ 20.12/22 (shims .cmd) — corrigido nas versões
-  //   recentes dela (fix do cross-spawn). Atualize a extensão e dê "Reload window".
-  //   Alternativa IMEDIATA sem extensão: no terminal do `npx expo start`, pressione "j"
-  //   para abrir o JS Debugger (Chrome DevTools) já apontando para o app.
+  // 2) "anexar (React Native Tools)" — caminho clássico. Exige a extensão em versão
+  //    ≥ 1.14 (com fix do cross-spawn). Se o Marketplace só oferece 1.13.0, é o VS Code
+  //    que está desatualizado (a loja esconde versões por versão de engine) —
+  //    atualize o VS Code (Help → Check for Updates) ou instale o VSIX do GitHub.
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Expo: anexar ao app (Metro :8081)",
+      "name": "Expo: anexar (CDP nativo, sem extensão)",
+      "type": "chrome",
+      "request": "attach",
+      "port": 8081,
+      "webRoot": "${workspaceFolder}",
+      "resolveSourceMapLocations": [
+        "http://localhost:8081/**",
+        "**/*.bundle/**"
+      ]
+    },
+    {
+      "name": "Expo: anexar (React Native Tools)",
       "cwd": "${workspaceFolder}",
       "type": "reactnative",
       "request": "attach",
