@@ -8,5 +8,5 @@
   # credenciais públicas do Supabase (idênticas às do app)
   EXPO_PUBLIC_SUPABASE_URL = "https://akhffkfdajqfsokoessk.supabase.co"
   EXPO_PUBLIC_SUPABASE_ANON_KEY = "sb_publishable_hVPoCO1zJN-LAsDf5GIz8g_VdcAC_pd"
-  # coloque aqui o seu domínio quando ativá-lo (sem barra no fim)
-  # EXPO_PUBLIC_SITE_URL = "https://seudominio.com"
+  # domínio público do app web (convites https clicáveis)
+  EXPO_PUBLIC_SITE_URL = "https://quantoficou.online"
