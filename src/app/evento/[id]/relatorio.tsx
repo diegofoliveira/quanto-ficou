@@ -335,6 +335,7 @@ export default function EventReportScreen() {
         )}
       </Card>
 
+      <Button label="🧾 Extrato por pessoa" variant="secondary" onPress={() => router.push(`/evento/${id}/extrato`)} />
       {Platform.OS !== 'web' ? <Button label="📤 Compartilhar relatório" onPress={shareReport} /> : null}
       {event.finalizedAt ? (
         <Button label="↩️ Reabrir evento (voltar a editar)" variant="ghost" small onPress={() => reopenEvent(event.id)} />

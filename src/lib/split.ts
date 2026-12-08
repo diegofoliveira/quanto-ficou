@@ -76,3 +76,63 @@ export function computeSettlements(balances: Balance[]): Settlement[] {
   }
   return out;
 }
+
+export interface StatementLine {
+  activityId: string;
+  date: string;
+  title: string;
+  /** quanto a pessoa PÔS na atividade (se pagou por ela) */
+  inCents: number;
+  /** a parte da pessoa nessa atividade (quando ela divide a conta) */
+  outCents: number;
+  /** saldo acumulado do extrato até linha */
+  balanceCents: number;
+}
+
+export interface Statement {
+  participantId: string;
+  lines: StatementLine[];
+  totalInCents: number;
+  totalOutCents: number;
+  /** = entradas - saídas = o saldo final (igual ao netCents das balances) */
+  finalCents: number;
+}
+
+/** Extrato individual de uma pessoa: onde pagou, o que consome e o saldo correndo. */
+export function computeStatement(participantId: string, activities: Activity[]): Statement {
+  const inOrder = [...activities].sort((a, b) =>
+    a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt),
+  );
+
+  const lines: StatementLine[] = [];
+  let balance = 0;
+  for (const activity of inOrder) {
+    const isPayer = activity.paidByParticipantId === participantId;
+    const splitIndex = activity.splitWithParticipantIds.indexOf(participantId);
+    const inCents = isPayer ? activity.amountCents : 0;
+    const outCents =
+      splitIndex >= 0
+        ? (allocateShares(activity.amountCents, activity.splitWithParticipantIds.length)[splitIndex] ?? 0)
+        : 0;
+    if (!isPayer && splitIndex < 0) continue; // atividade nem envolve essa pessoa
+    balance += inCents - outCents;
+    lines.push({
+      activityId: activity.id,
+      date: activity.date,
+      title: activity.title,
+      inCents,
+      outCents,
+      balanceCents: balance,
+    });
+  }
+
+  const totalInCents = lines.reduce((sum, line) => sum + line.inCents, 0);
+  const totalOutCents = lines.reduce((sum, line) => sum + line.outCents, 0);
+  return {
+    participantId,
+    lines,
+    totalInCents,
+    totalOutCents,
+    finalCents: totalInCents - totalOutCents,
+  };
+}

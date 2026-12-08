@@ -28,13 +28,5 @@
         "**/*.bundle/**"
       ]
     },
-    {
-      "name": "Expo: anexar (React Native Tools)",
-      "cwd": "${workspaceFolder}",
-      "type": "reactnative",
-      "request": "attach",
-      "devServerPort": 8081,
-      "sourceMaps": true
-    }
   ]
 }
