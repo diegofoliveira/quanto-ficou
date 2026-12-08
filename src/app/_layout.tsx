@@ -5,6 +5,9 @@ import { useColorScheme } from 'react-native';
 
 import { useAuth } from '@/lib/auth-store';
 import { navThemeFor, palettes } from '@/lib/theme';
+import { isSupabaseConfigured } from '@/lib/supabase';
+import { runSync } from '@/lib/sync';
+import { useQuantoFico } from '@/lib/store';
 
 export default function RootLayout() {
   const scheme = useColorScheme();
@@ -12,9 +15,26 @@ export default function RootLayout() {
   const nav = navThemeFor(mode);
   const palette = palettes[mode];
 
+  const sessionUserId = useAuth((s) => (s.ready ? (s.session?.user.id ?? null) : null));
+  const pendingCount = useQuantoFico((s) => s.dirtyEvents.length + s.pendingDeletes.length);
+
   useEffect(() => {
     void useAuth.getState().init();
   }, []);
+
+  // sincroniza assim que a pessoa entra na conta
+  useEffect(() => {
+    if (sessionUserId) void runSync();
+  }, [sessionUserId]);
+
+  // e também quando surgem alterações locais pendentes (com pequeno delay)
+  useEffect(() => {
+    if (!sessionUserId || !isSupabaseConfigured() || pendingCount === 0) return;
+    const timer = setTimeout(() => {
+      void runSync();
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [sessionUserId, pendingCount]);
 
   return (
     <ThemeProvider value={nav}>

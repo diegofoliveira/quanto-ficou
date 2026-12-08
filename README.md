@@ -98,11 +98,28 @@ Opções gratuitas de publicação:
 Limitações da versão de teste web: dados por navegador (localStorage, sem sync entre
 dispositivos), comprovantes válidos por sessão e login/sincronização chegam na fase 2.
 
-## Próximos passos (fase 2+)
+## Fase 2 — contas e sincronização (Supabase)
 
-1. **Login + sync com Supabase**: auth (e-mail/Google), tabelas `events`,
-   `participants`, `activities`, `activity_shares` e Storage para os comprovantes
-   (RLS por evento).
-2. **Convite por link/QR** para outras pessoas entrarem no mesmo evento.
-3. **Build de produção** com EAS: `npx eas build` (APK/IPA) e envio às lojas.
+O app já tem o cliente, as telas de **Conta** e o motor de sincronização local-first.
+Para ativar (~10 min):
+
+1. Crie a conta/projeto em [supabase.com](https://supabase.com) (plano gratuito)
+2. **SQL Editor** → cole o conteúdo de `supabase/schema.sql` → **Run** (cria tabelas, RLS, RPC de entrada por código e o bucket privado de comprovantes)
+3. **Project Settings → API** → copie a `URL` e a `anon key` → preencha o `.env` (use o `.env.example` como modelo)
+4. Reinicie o dev server (`npx expo start --clear`) → tela **"👤 Conta e sincronização"** → criar conta → **sync**
+
+Como funciona: tudo continua salvo no aparelho (offline-first). Logado, cada alteração
+é empurrada ao Supabase automaticamente (quem editou por último vence) e o pull traz
+as atualizações ao abrir o app. **Convite por código agora conecta a pessoa ao evento
+real** — e o perfil de pagamento de cada um vai junto com o convite.
+
+Ainda em breve (fase 2b): upload dos comprovantes no Storage, sincronização ao vivo
+(realtime) e convite por QRCode.
+
+## Próximos passos
+
+1. ~~Login + sync com Supabase~~ ✔ feito na fase 2
+2. ~~Convite por código para entrar no mesmo evento~~ ✔ feito na fase 2
+3. Build de produção com EAS: `npx eas build` (APK/IPA) e envio às lojas.
 4. Divisão com pesos/percentuais e "quem pagou o quê" por item.
+5. Upload dos comprovantes no Storage + realtime (fase 2b/2c).

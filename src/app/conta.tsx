@@ -38,7 +38,17 @@ export default function AccountScreen() {
     if (mode === 'entrar') {
       const result = await signIn(email, password);
       setBusy(false);
-      if (result.error) setNotice(`Erro: ${result.error}`);
+      if (result.error) {
+        setNotice(`Erro: ${result.error}`);
+        return;
+      }
+      setNotice('Conta conectada! Sincronizando…');
+      const syncResult: SyncResult = await runSync();
+      setNotice(
+        syncResult.ok
+          ? `Sincronizado: ${syncResult.pushed ?? 0} evento(s) enviados, ${syncResult.pulled ?? 0} linha(s) recebidas.`
+          : `Login ok, mas o sync falhou: ${syncResult.error}`,
+      );
       return;
     }
     const result = await signUp(email, password, name);
