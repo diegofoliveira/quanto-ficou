@@ -4,12 +4,15 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { PaymentProfileForm } from '@/components/payment-profile-form';
 import { Badge, Button, Card, ErrorBanner, Input, ScrollScreen, SectionTitle } from '@/components/ui';
+import { useAuth } from '@/lib/auth-store';
 import { formatBRL, formatPeriod } from '@/lib/format';
 import { parseInvite, parseInviteToken, type InvitePayload } from '@/lib/invite';
 import { defaultJoiningProfile, validateProfile, type PaymentProfile } from '@/lib/payments';
 import { eventKindLabel } from '@/lib/types';
 import { usePalette } from '@/lib/theme';
 import { useQuantoFico } from '@/lib/store';
+import { joinEventByCode, registerInviteCode } from '@/lib/sync';
+import { isSupabaseConfigured } from '@/lib/supabase';
 
 export default function JoinInviteScreen() {
   const { d } = useLocalSearchParams<{ d?: string | string[] }>();
@@ -18,6 +21,9 @@ export default function JoinInviteScreen() {
   const palette = usePalette();
   const [pasted, setPasted] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [serverBusy, setServerBusy] = useState(false);
+
+  const session = useAuth((s) => s.session);
 
   const importEvent = useQuantoFico((s) => s.importEvent);
   const participants = useQuantoFico((s) => s.participants);
@@ -73,6 +79,47 @@ export default function JoinInviteScreen() {
     router.replace(`/evento/${imported.id}`);
   };
 
+  const isInviteCodeFormat = (value: string): boolean =>
+    /^[A-HJ-NP-Z2-9]{6}$/.test(value.toUpperCase().trim());
+
+  const joinServer = async (code: string) => {
+    const trimmed = myName.trim();
+    if (!trimmed) {
+      setError('Informe seu nome para entrar.');
+      return;
+    }
+    const profileError = validateProfile(myProfile);
+    if (profileError) {
+      setError(profileError);
+      return;
+    }
+    setServerBusy(true);
+    setError(null);
+    const result = await joinEventByCode(code, trimmed, myProfile);
+    setServerBusy(false);
+    if (!result.ok) {
+      setError(result.error ?? 'Falha ao entrar no evento.');
+      return;
+    }
+    if (result.eventId) {
+      router.replace(`/evento/${result.eventId}`);
+    }
+  };
+
+  const onOpenInvite = () => {
+    const candidate = pasted.trim();
+    if (!candidate) return;
+    if (isInviteCodeFormat(candidate)) {
+      if (!isSupabaseConfigured() || !session) {
+        setError('Códigos de evento precisam da conta conectada: abra "Conta e sincronização" e entre. (Ou peça o link completo do convite.)');
+        return;
+      }
+      void joinServer(candidate);
+      return;
+    }
+    importNow();
+  };
+
   return (
     <ScrollScreen>
       <Stack.Screen options={{ title: 'Entrar por convite' }} />
@@ -88,11 +135,10 @@ export default function JoinInviteScreen() {
             multiline
           />
           <View style={styles.buttonRow}>
-            <Button label="Abrir convite" onPress={importNow} disabled={payload === null} />
+            <Button label={serverBusy ? 'Entrando…' : 'Abrir convite'} onPress={onOpenInvite} disabled={serverBusy} />
           </View>
           <Text style={[styles.caption, { color: palette.mutedText }]}>
-            Depois de receber o convite no WhatsApp/Telegram: segure a mensagem → copiar → cole aqui.
-            Em builds instalados, tocar no link abre o app direto.
+            Pode colar: o link completo do convite, a mensagem inteira, ou só o código (ex.: K9V6UQ — com a conta conectada).
           </Text>
         </Card>
       ) : null}

@@ -368,7 +368,7 @@ export async function joinEventByCode(
       endDate: null,
       createdAt: nowIso(),
       finalizedAt: null,
-      updatedAt: nowIso(),
+      updatedAt: '',
     };
     return { events: [placeholder, ...state.events] };
   });

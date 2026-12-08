@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { Button, Card, EmptyState, ScrollScreen, SectionTitle } from '@/components/ui';
+import { useAuth } from '@/lib/auth-store';
 import { formatPeriod } from '@/lib/format';
 import { buildInvite } from '@/lib/invite';
 import { usePalette } from '@/lib/theme';
 import { useQuantoFico } from '@/lib/store';
+import { registerInviteCode } from '@/lib/sync';
+import { isSupabaseConfigured } from '@/lib/supabase';
 
 export default function InviteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -19,10 +22,19 @@ export default function InviteScreen() {
 
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [serverCodeActive, setServerCodeActive] = useState(false);
+
+  const session = useAuth((s) => s.session);
 
   const event = useMemo(() => events.find((checkEvent) => checkEvent.id === id), [events, id]);
   const participants = useMemo(() => allParticipants.filter((p) => p.eventId === id), [allParticipants, id]);
   const activities = useMemo(() => allActivities.filter((a) => a.eventId === id), [allActivities, id]);
+
+  // registra o código no servidor para quem está logado (entrada em outro celular)
+  useEffect(() => {
+    if (!event || !isSupabaseConfigured() || !session) return;
+    void registerInviteCode(event.id).then((result) => setServerCodeActive(result.ok));
+  }, [event, session]);
 
   if (!event) {
     return (
@@ -74,6 +86,11 @@ export default function InviteScreen() {
           <Text style={[styles.codeText, { color: palette.primary }]}>{invite.code}</Text>
           <Text style={[styles.caption, { color: palette.mutedText }]}>{copiedCode ? 'código copiado ✓' : 'toque para copiar'}</Text>
         </Pressable>
+        {serverCodeActive ? (
+          <Text style={[styles.caption, { color: palette.success }]}>
+            🌐 Código ativo no servidor — qualquer pessoa logada entra com ele em "Entrar por convite".
+          </Text>
+        ) : null}
       </Card>
 
       <Card>
