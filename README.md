@@ -76,6 +76,27 @@ src/
     activity-form.tsx        formulário de atividade (criar/editar)
 ```
 
+## Publicando a versão web (teste)
+
+O bundle já validado fica em `dist/` depois de:
+
+```bash
+npx expo export --platform web
+```
+
+Opções gratuitas de publicação:
+
+- **Netlify (mais simples)**: em app.netlify.com → "Add new site" → "Deploy manually" →
+  arraste a pasta `dist`. Ou via CLI: `npm i -g netlify-cli; netlify deploy --prod --dir dist`.
+  O arquivo `public/_redirects` (copiado para `dist/`) faz o fallback de rotas.
+- **Vercel**: `npm i -g vercel; vercel --prod` (no deploy de pasta estática, aponte o
+  output para `dist` e o projeto cuida do restante).
+- **EAS Hosting (oficial da Expo)**: `npm i -g eas-cli; npx eas deploy` — integra com
+  `eas update` na fase final.
+
+Limitações da versão de teste web: dados por navegador (localStorage, sem sync entre
+dispositivos), comprovantes válidos por sessão e login/sincronização chegam na fase 2.
+
 ## Próximos passos (fase 2+)
 
 1. **Login + sync com Supabase**: auth (e-mail/Google), tabelas `events`,
