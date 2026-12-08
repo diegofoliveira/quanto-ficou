@@ -1,0 +1,45 @@
+name: Deploy web (quantoficou.online)
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Verificar tipos (TypeScript)
+        run: npx tsc --noEmit
+
+      - name: Exportar bundle web
+        run: npx expo export --platform web
+        env:
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+          # valores públicos (idênticos aos do app; são inofensivos no bundle)
+          EXPO_PUBLIC_SUPABASE_URL: https://akhffkfdajqfsokoessk.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_hVPoCO1zJN-LAsDf5GIz8g_VdcAC_pd
+          EXPO_PUBLIC_SITE_URL: https://quantoficou.online
+
+      - name: Publicar na Netlify
+        run: npx netlify-cli@latest deploy --prod --dir dist
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}

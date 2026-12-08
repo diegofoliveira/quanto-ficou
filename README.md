@@ -116,6 +116,20 @@ real** — e o perfil de pagamento de cada um vai junto com o convite.
 Ainda em breve (fase 2b): upload dos comprovantes no Storage, sincronização ao vivo
 (realtime) e convite por QRCode.
 
+## Pipeline de deploys (web)
+
+**Um comando no seu terminal:**
+```bash
+npm run deploy:web        # exporta o bundle e publica em produção
+npm i -g netlify-cli; netlify link   # (uma única vez: vincular o site)
+```
+
+**Automático no push (GitHub Actions)** — `.github/workflows/deploy-web.yml`: a cada `push`
+no branch principal roda tsc → exporta o bundle → publica na Netlify usando dois
+segredos do repositório (`NETLIFY_AUTH_TOKEN` e `NETLIFY_SITE_ID`; gerados em
+Netlify → Account settings → Applications e Site overview → Site ID).
+Também dá para disparar manualmente na aba "Actions" (Run workflow).
+
 ## Próximos passos
 
 1. ~~Login + sync com Supabase~~ ✔ feito na fase 2
