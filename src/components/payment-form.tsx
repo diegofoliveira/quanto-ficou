@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -6,6 +6,7 @@ import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'r
 import { Button, Card, Chip, ErrorBanner, SectionTitle } from '@/components/ui';
 import { removeReceipts, saveReceipt } from '@/lib/files';
 import { formatBRL, parseMoneyInputToCents, reaisInputFromCents } from '@/lib/format';
+import { describeProfile } from '@/lib/payments';
 import { usePalette } from '@/lib/theme';
 import { useQuantoFico } from '@/lib/store';
 import type { Participant } from '@/lib/types';
@@ -37,6 +38,11 @@ export function PaymentForm({ participants, outstandingByPair, initialPair, onDo
   const submittedRef = useRef(false);
 
   const addPayment = useQuantoFico((s) => s.addPayment);
+
+  const toReceiverInfo = useMemo(
+    () => describeProfile(participants.find((participant) => participant.id === toId)?.payment),
+    [participants, toId],
+  );
 
   useEffect(() => {
     return () => {
@@ -183,6 +189,11 @@ export function PaymentForm({ participants, outstandingByPair, initialPair, onDo
             />
           ))}
         </View>
+        {toReceiverInfo ? (
+          <Text style={[styles.moneyHint, { color: palette.text }]}>💳 como recebe {toReceiverInfo}</Text>
+        ) : toId ? (
+          <Text style={[styles.moneyHint, { color: palette.mutedText }]}>Sem meios de pagamento configurados para essa pessoa.</Text>
+        ) : null}
       </View>
 
       <View style={styles.moneyWrap}>

@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 
+import { PaymentProfileForm } from '@/components/payment-profile-form';
 import { Badge, Button, Card, ErrorBanner, Input, ScrollScreen, SectionTitle } from '@/components/ui';
 import { formatBRL, formatPeriod } from '@/lib/format';
 import { parseInvite, parseInviteToken, type InvitePayload } from '@/lib/invite';
+import { defaultJoiningProfile, validateProfile, type PaymentProfile } from '@/lib/payments';
 import { eventKindLabel } from '@/lib/types';
 import { usePalette } from '@/lib/theme';
 import { useQuantoFico } from '@/lib/store';
@@ -18,6 +20,12 @@ export default function JoinInviteScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const importEvent = useQuantoFico((s) => s.importEvent);
+  const participants = useQuantoFico((s) => s.participants);
+  const addParticipant = useQuantoFico((s) => s.addParticipant);
+  const updateParticipant = useQuantoFico((s) => s.updateParticipant);
+
+  const [myName, setMyName] = useState('');
+  const [myProfile, setMyProfile] = useState<PaymentProfile>(defaultJoiningProfile());
 
   const payload: InvitePayload | null = useMemo(() => {
     if (incomingToken) {
@@ -42,7 +50,26 @@ export default function JoinInviteScreen() {
       setError('Não entendi esse convite — verifique se copiou o texto/link inteiro.');
       return;
     }
+    const trimmed = myName.trim();
+    if (!trimmed) {
+      setError('Informe seu nome para entrar.');
+      return;
+    }
+    const profileError = validateProfile(myProfile);
+    if (profileError) {
+      setError(profileError);
+      return;
+    }
     const imported = importEvent(payload);
+    const existing = participants.find(
+      (participant) => participant.eventId === imported.id && participant.name.toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (existing) {
+      updateParticipant(existing.id, { name: trimmed, payment: myProfile });
+    } else {
+      const added = addParticipant(imported.id, trimmed);
+      updateParticipant(added.id, { payment: myProfile });
+    }
     router.replace(`/evento/${imported.id}`);
   };
 
@@ -95,8 +122,22 @@ export default function JoinInviteScreen() {
             </Text>
           </Card>
 
+          <Card>
+            <SectionTitle>Você que está entrando</SectionTitle>
+            <PaymentProfileForm
+              name={myName}
+              onNameChange={setMyName}
+              nameLabel="Seu nome"
+              profile={myProfile}
+              onProfileChange={setMyProfile}
+            />
+            <Text style={[styles.caption, { color: palette.mutedText }]}>
+              Se você já está na lista do convite, use o mesmo nome — assim você "assume" esse participante.
+            </Text>
+          </Card>
+
           <View style={styles.buttonRow}>
-            <Button label="✅ Entrar no evento (criar cópia)" onPress={importNow} />
+            <Button label="✅ Entrar no evento" onPress={importNow} />
             {!incomingToken ? (
               <Button label="Trocar convite" variant="ghost" onPress={() => setPasted('')} />
             ) : null}

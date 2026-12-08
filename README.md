@@ -18,6 +18,7 @@ no **Android e no iPhone**.
 - ✅ Finalizar evento + relatório de acerto ("quem paga para quem"), com pagamentos e comprovantes
 - ✅ Extrato individual por pessoa (estilo banco: onde pagou, o que consome, saldo correndo)
 - ✅ Convite por link/código: compartilha no WhatsApp, Telegram ou copia — quem recebe importa o evento no app
+- ✅ Perfil de pagamento por pessoa: Pix (chave com tipo detectado: CPF/telefone/e-mail/aleatória), banco com agência/conta e cartão — aparece no relatório para facilitar o acerto
 - ✅ Salvar tudo no próprio celular (funciona sem internet)
 
 No MVP fase 1 os dados ficam **no aparelho** — a estrutura já foi preparada para a

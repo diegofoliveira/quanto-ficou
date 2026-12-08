@@ -5,6 +5,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { Badge, Button, Card, Divider, EmptyState, ScrollScreen, SectionTitle } from '@/components/ui';
 import { formatBRL, formatPeriod } from '@/lib/format';
+import { describeProfile } from '@/lib/payments';
 import { usePalette } from '@/lib/theme';
 import { useQuantoFico } from '@/lib/store';
 import { computeBalances, computeSettlements } from '@/lib/split';
@@ -40,6 +41,12 @@ export default function EventReportScreen() {
   const balances = useMemo(() => computeBalances(participants, activities), [participants, activities]);
   const settlements = useMemo(() => computeSettlements(balances), [balances]);
   const nameById = useMemo(() => new Map(participants.map((p) => [p.id, p.name])), [participants]);
+  /** "como recebe" de cada pessoa: Pix/banco/cartão, para quem precisa pagar */
+  const paymentInfoById = useMemo(
+    () =>
+      new Map(participants.map((participant) => [participant.id, describeProfile(participant.payment)])),
+    [participants],
+  );
   const total = useMemo(() => activities.reduce((sum, a) => sum + a.amountCents, 0), [activities]);
 
   /** total pago por par "fromId>toId" registrando os pagamentos */
@@ -198,6 +205,11 @@ export default function EventReportScreen() {
                           ? `já pago ${formatBRL(paidByPair.get(pairKey) ?? 0)} de ${formatBRL(settlement.amountCents)}`
                           : `de um total de ${formatBRL(settlement.amountCents)}`}
                       </Text>
+                      {paymentInfoById.get(settlement.toId) ? (
+                        <Text style={[styles.caption, { color: palette.text }]}>
+                          💳 como {nameOf(settlement.toId)} recebe: {paymentInfoById.get(settlement.toId)}
+                        </Text>
+                      ) : null}
                     </View>
                     {event.finalizedAt ? <Badge tone="negative">falta</Badge> : null}
                   </View>

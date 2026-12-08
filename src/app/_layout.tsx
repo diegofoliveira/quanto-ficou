@@ -27,6 +27,7 @@ export default function RootLayout() {
         <Stack.Screen name="convite" options={{ title: 'Entrar por convite' }} />
         <Stack.Screen name="evento/[id]" options={{ title: 'Evento' }} />
         <Stack.Screen name="evento/[id]/participantes" options={{ title: 'Participantes' }} />
+        <Stack.Screen name="evento/[id]/perfil" options={{ title: 'Perfil de pagamento' }} />
         <Stack.Screen name="evento/[id]/relatorio" options={{ title: 'Relatório' }} />
         <Stack.Screen name="evento/[id]/extrato" options={{ title: 'Extrato' }} />
         <Stack.Screen name="evento/[id]/pagamento" options={{ title: 'Registrar pagamento' }} />

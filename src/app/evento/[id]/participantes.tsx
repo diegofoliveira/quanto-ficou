@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { Button, Card, Divider, EmptyState, ErrorBanner, Input, ScrollScreen, SectionTitle } from '@/components/ui';
 import { showAlert } from '@/lib/alert';
+import { describeProfile } from '@/lib/payments';
 import { usePalette } from '@/lib/theme';
 import { useQuantoFico } from '@/lib/store';
 
@@ -88,7 +89,15 @@ export default function ParticipantsScreen() {
             <View key={participant.id}>
               {index > 0 ? <Divider /> : null}
               <View style={styles.row}>
-                <Text style={[styles.name, { color: palette.text }]}>{participant.name}</Text>
+                <Pressable
+                  onPress={() => router.push(`/evento/${id}/perfil?p=${participant.id}`)}
+                  style={({ pressed }) => [styles.nameArea, pressed ? { opacity: 0.6 } : undefined]}
+                >
+                  <Text style={[styles.name, { color: palette.text }]}>{participant.name}</Text>
+                  <Text style={[styles.caption, { color: palette.mutedText }]} numberOfLines={1}>
+                    {describeProfile(participant.payment) ?? 'toque para configurar como recebe 📱'}
+                  </Text>
+                </Pressable>
                 <Pressable
                   onPress={() => confirmRemove(participant.id, participant.name)}
                   hitSlop={12}
@@ -107,7 +116,8 @@ export default function ParticipantsScreen() {
 
 const styles = StyleSheet.create({
   caption: { fontSize: 13 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, gap: 8 },
+  nameArea: { flexShrink: 1, gap: 2 },
   name: { fontSize: 16, fontWeight: '600' },
   remove: { paddingHorizontal: 10, paddingVertical: 4 },
 });

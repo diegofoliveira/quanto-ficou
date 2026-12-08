@@ -18,11 +18,27 @@ export interface AppEvent {
   finalizedAt?: string | null;
 }
 
+export interface PaymentProfile {
+  /** aceita/recebe via Pix */
+  acceptsPix: boolean;
+  /** chave Pix (cpf, telefone, e-mail ou aleatória) */
+  pixKey: string | null;
+  /** aceita/recebe transferência bancária */
+  acceptsBank: boolean;
+  bankName: string | null;
+  agency: string | null;
+  account: string | null;
+  /** aceita/recebe cartão (débito/crédito) */
+  acceptsCard: boolean;
+}
+
 export interface Participant {
   id: string;
   eventId: string;
   name: string;
   createdAt: string;
+  /** como a pessoa recebe dinheiro — opcional até configurar */
+  payment?: PaymentProfile | null;
 }
 
 export interface Activity {

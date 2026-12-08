@@ -45,6 +45,10 @@ interface QuantoFicoState {
 
   addParticipant(eventId: string, name: string): Participant;
   removeParticipant(id: string): void;
+  updateParticipant(
+    id: string,
+    patch: Partial<Pick<Participant, 'name' | 'payment'>>,
+  ): Participant | null;
 
   addActivity(input: NewActivityInput): Activity;
   updateActivity(
@@ -132,6 +136,18 @@ export const useQuantoFico = create<QuantoFicoState>()(
         set((s) => ({
           participants: s.participants.filter((p) => p.id !== id),
         }));
+      },
+
+      updateParticipant: (id, patch) => {
+        let updated: Participant | null = null;
+        set((s) => ({
+          participants: s.participants.map((p) => {
+            if (p.id !== id) return p;
+            updated = { ...p, ...patch };
+            return updated;
+          }),
+        }));
+        return updated;
       },
 
       addActivity: ({
