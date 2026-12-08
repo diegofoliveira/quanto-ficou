@@ -140,7 +140,10 @@ export function buildInvite(
   };
 
   const token = base64UrlEncode(JSON.stringify(payload));
-  const link = `quanto-fico://convite?d=${token}`;
+  // com domínio público configurado (EXPO_PUBLIC_SITE_URL) o convite vira link HTTPS —
+  // abre direto no WhatsApp e mostra o app na web; sem domínio usa o scheme nativo.
+  const siteUrl = process.env.EXPO_PUBLIC_SITE_URL?.replace(/\/$/, '');
+  const link = siteUrl ? `${siteUrl}/convite?d=${token}` : `quanto-fico://convite?d=${token}`;
   const code = eventInviteCode(event.id);
   const text = [
     `🎉 Você está convidado para o evento "${event.name}"!`,
