@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -93,6 +94,7 @@ export function Input({
   keyboardType = 'default',
   multiline = false,
   hint,
+  secure = false,
 }: {
   label: string;
   value: string;
@@ -101,25 +103,38 @@ export function Input({
   keyboardType?: 'default' | 'numeric' | 'email-address';
   multiline?: boolean;
   hint?: string;
+  /** mascara o texto (senhas) com botão para alternar a visibilidade */
+  secure?: boolean;
 }) {
   const palette = usePalette();
+  const [visible, setVisible] = useState(!secure);
   return (
     <View style={styles.inputWrap}>
       <Text style={[styles.label, { color: palette.mutedText }]}>{label}</Text>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={palette.mutedText}
-        keyboardType={keyboardType}
-        numberOfLines={multiline ? 3 : 1}
-        multiline={multiline}
-        style={[
-          styles.input,
-          { backgroundColor: palette.card, borderColor: palette.border, color: palette.text },
-          multiline ? styles.inputMultiline : undefined,
-        ]}
-      />
+      <View style={secure ? styles.inputRow : undefined}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={palette.mutedText}
+          keyboardType={keyboardType}
+          numberOfLines={multiline ? 3 : 1}
+          multiline={multiline}
+          secureTextEntry={secure && !visible}
+          autoCapitalize={secure ? 'none' : undefined}
+          style={[
+            styles.input,
+            { backgroundColor: palette.card, borderColor: palette.border, color: palette.text },
+            multiline ? styles.inputMultiline : undefined,
+            secure ? styles.inputFlex : undefined,
+          ]}
+        />
+        {secure ? (
+          <Pressable onPress={() => setVisible((check) => !check)} hitSlop={8} style={styles.eyeButton}>
+            <Text style={{ fontSize: 18 }}>{visible ? '🙈' : '👁️'}</Text>
+          </Pressable>
+        ) : null}
+      </View>
       {hint ? <Text style={[styles.hint, { color: palette.mutedText }]}>{hint}</Text> : null}
     </View>
   );
@@ -225,6 +240,9 @@ const styles = StyleSheet.create({
   inputWrap: { gap: 6 },
   label: { fontSize: 13, fontWeight: '600' },
   input: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, fontSize: 16 },
+  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  inputFlex: { flex: 1 },
+  eyeButton: { padding: 8 },
   inputMultiline: { height: 90, textAlignVertical: 'top' },
   hint: { fontSize: 12 },
   chip: { borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 8, paddingHorizontal: 14 },

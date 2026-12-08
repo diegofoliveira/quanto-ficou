@@ -105,7 +105,7 @@ export default function AccountScreen() {
             <Input label="Seu nome" value={name} onChangeText={setName} placeholder="ex.: Ana" />
           ) : null}
           <Input label="E-mail" value={email} onChangeText={setEmail} placeholder="voce@email.com" />
-          <Input label="Senha" value={password} onChangeText={setPassword} placeholder="••••••••" />
+          <Input label="Senha" value={password} onChangeText={setPassword} placeholder="••••••••" secure />
           <View style={styles.buttonRow}>
             <Button label={busy ? 'Aguarde…' : mode === 'entrar' ? 'Entrar' : 'Criar conta'} onPress={() => void submitAuth()} disabled={busy} />
             <Button
