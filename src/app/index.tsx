@@ -29,6 +29,9 @@ export default function EventsScreen() {
         <Pressable onPress={() => router.push('/convite')} style={[styles.inviteRow, { backgroundColor: palette.chip }]}>
           <Text style={{ color: palette.primary, fontWeight: '700', fontSize: 14 }}>🔗 Entrar em evento por convite</Text>
         </Pressable>
+        <Pressable onPress={() => router.push('/conta')} style={[styles.inviteRow, { backgroundColor: palette.chip }]}>
+          <Text style={{ color: palette.primary, fontWeight: '700', fontSize: 14 }}>👤 Conta e sincronização</Text>
+        </Pressable>
         {events.length === 0 ? (
           <EmptyState
             icon="🧳"

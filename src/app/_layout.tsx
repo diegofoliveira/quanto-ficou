@@ -1,7 +1,9 @@
 import { ThemeProvider, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { useAuth } from '@/lib/auth-store';
 import { navThemeFor, palettes } from '@/lib/theme';
 
 export default function RootLayout() {
@@ -9,6 +11,10 @@ export default function RootLayout() {
   const mode = scheme === 'dark' ? 'dark' : 'light';
   const nav = navThemeFor(mode);
   const palette = palettes[mode];
+
+  useEffect(() => {
+    void useAuth.getState().init();
+  }, []);
 
   return (
     <ThemeProvider value={nav}>
@@ -25,6 +31,7 @@ export default function RootLayout() {
         <Stack.Screen name="evento/novo" options={{ title: 'Novo evento' }} />
         <Stack.Screen name="evento/[id]/convite" options={{ title: 'Convidar' }} />
         <Stack.Screen name="convite" options={{ title: 'Entrar por convite' }} />
+        <Stack.Screen name="conta" options={{ title: 'Conta e sincronização' }} />
         <Stack.Screen name="evento/[id]" options={{ title: 'Evento' }} />
         <Stack.Screen name="evento/[id]/participantes" options={{ title: 'Participantes' }} />
         <Stack.Screen name="evento/[id]/perfil" options={{ title: 'Perfil de pagamento' }} />

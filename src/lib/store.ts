@@ -5,7 +5,9 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { createId } from './format';
 import { removeReceipts } from './files';
 import type { InvitePayload } from './invite';
-import type { Activity, AppEvent, EventKind, Participant, Payment } from './types';
+import type { Activity, AppEvent, EventKind, Participant, Payment, PendingDelete } from './types';
+
+export type SyncTable = 'events' | 'participants' | 'activities' | 'payments';
 
 interface NewEventInput {
   name: string;
@@ -38,6 +40,13 @@ interface QuantoFicoState {
   activities: Activity[];
   payments: Payment[];
 
+  /** eventos com alterações pendentes de push para o Supabase */
+  dirtyEvents: string[];
+  /** remoções pendentes de propagar ao servidor */
+  pendingDeletes: PendingDelete[];
+  /** último sync bem-sucedido */
+  lastSyncAt: string | null;
+
   addEvent(input: NewEventInput): AppEvent;
   deleteEvent(id: string): void;
   finalizeEvent(id: string): void;
@@ -68,11 +77,24 @@ interface QuantoFicoState {
 
 export const useQuantoFico = create<QuantoFicoState>()(
   persist(
-    (set) => ({
+    (set) => {
+      const nowIso = (): string => new Date().toISOString();
+      const withDirty = (eventId: string): ((s: QuantoFicoState) => Partial<QuantoFicoState>) => {
+        return (s) => ({
+          dirtyEvents: s.dirtyEvents.includes(eventId) ? s.dirtyEvents : [eventId, ...s.dirtyEvents],
+        });
+      };
+      const eventStillExists = (s: QuantoFicoState, eventId: string): boolean =>
+        s.events.some((e) => e.id === eventId);
+
+      return {
       events: [],
       participants: [],
       activities: [],
       payments: [],
+      dirtyEvents: [],
+      pendingDeletes: [],
+      lastSyncAt: null,
 
       addEvent: ({ name, kind, startDate, endDate }) => {
         const event: AppEvent = {
@@ -81,24 +103,31 @@ export const useQuantoFico = create<QuantoFicoState>()(
           kind,
           startDate,
           endDate,
-          createdAt: new Date().toISOString(),
+          createdAt: nowIso(),
           finalizedAt: null,
+          updatedAt: nowIso(),
         };
-        set((s) => ({ events: [event, ...s.events] }));
+        set((s) => ({ events: [event, ...s.events], ...withDirty(event.id)(s) }));
         return event;
       },
 
       finalizeEvent: (id) => {
         set((s) => ({
           events: s.events.map((e) =>
-            e.id === id && !e.finalizedAt ? { ...e, finalizedAt: new Date().toISOString() } : e,
+            e.id === id && !e.finalizedAt
+              ? { ...e, finalizedAt: nowIso(), updatedAt: nowIso() }
+              : e,
           ),
+          ...withDirty(id)(s),
         }));
       },
 
       reopenEvent: (id) => {
         set((s) => ({
-          events: s.events.map((e) => (e.id === id ? { ...e, finalizedAt: null } : e)),
+          events: s.events.map((e) =>
+            e.id === id ? { ...e, finalizedAt: null, updatedAt: nowIso() } : e,
+          ),
+          ...withDirty(id)(s),
         }));
       },
 
@@ -117,6 +146,7 @@ export const useQuantoFico = create<QuantoFicoState>()(
             participants: s.participants.filter((p) => p.eventId !== id),
             activities: s.activities.filter((a) => a.eventId !== id),
             payments: s.payments.filter((p) => p.eventId !== id),
+            pendingDeletes: [...s.pendingDeletes, { table: 'events' as const, id }],
           };
         });
       },
@@ -126,27 +156,39 @@ export const useQuantoFico = create<QuantoFicoState>()(
           id: createId(),
           eventId,
           name: name.trim(),
-          createdAt: new Date().toISOString(),
+          createdAt: nowIso(),
+          updatedAt: nowIso(),
         };
-        set((s) => ({ participants: [...s.participants, participant] }));
+        set((s) => ({ participants: [...s.participants, participant], ...withDirty(eventId)(s) }));
         return participant;
       },
 
       removeParticipant: (id) => {
-        set((s) => ({
-          participants: s.participants.filter((p) => p.id !== id),
-        }));
+        set((s) => {
+          const participant = s.participants.find((p) => p.id === id);
+          return {
+            participants: s.participants.filter((p) => p.id !== id),
+            pendingDeletes:
+              participant && eventStillExists(s, participant.eventId)
+                ? [...s.pendingDeletes, { table: 'participants' as const, id }]
+                : s.pendingDeletes,
+          };
+        });
       },
 
       updateParticipant: (id, patch) => {
         let updated: Participant | null = null;
-        set((s) => ({
-          participants: s.participants.map((p) => {
-            if (p.id !== id) return p;
-            updated = { ...p, ...patch };
-            return updated;
-          }),
-        }));
+        set((s) => {
+          const target = s.participants.find((p) => p.id === id);
+          return {
+            participants: s.participants.map((p) => {
+              if (p.id !== id) return p;
+              updated = { ...p, ...patch, updatedAt: nowIso() };
+              return updated;
+            }),
+            ...(target ? withDirty(target.eventId)(s) : {}),
+          };
+        });
         return updated;
       },
 
@@ -167,17 +209,25 @@ export const useQuantoFico = create<QuantoFicoState>()(
           paidByParticipantId,
           splitWithParticipantIds,
           receiptUris,
-          date: date ?? new Date().toISOString(),
-          createdAt: new Date().toISOString(),
+          date: date ?? nowIso(),
+          createdAt: nowIso(),
+          updatedAt: nowIso(),
         };
-        set((s) => ({ activities: [activity, ...s.activities] }));
+        set((s) => ({ activities: [activity, ...s.activities], ...withDirty(eventId)(s) }));
         return activity;
       },
 
       updateActivity: (id, patch) => {
-        set((s) => ({
-          activities: s.activities.map((a) => (a.id === id ? { ...a, ...patch } : a)),
-        }));
+        set((s) => {
+          const target = s.activities.find((a) => a.id === id);
+          return {
+            activities: s.activities.map((a) => {
+              if (a.id !== id) return a;
+              return { ...a, ...patch, updatedAt: nowIso() };
+            }),
+            ...(target ? withDirty(target.eventId)(s) : {}),
+          };
+        });
       },
 
       deleteActivity: (id) => {
@@ -186,7 +236,13 @@ export const useQuantoFico = create<QuantoFicoState>()(
           if (activity && activity.receiptUris.length > 0) {
             void removeReceipts(activity.receiptUris);
           }
-          return { activities: s.activities.filter((a) => a.id !== id) };
+          return {
+            activities: s.activities.filter((a) => a.id !== id),
+            pendingDeletes:
+              activity && eventStillExists(s, activity.eventId)
+                ? [...s.pendingDeletes, { table: 'activities' as const, id }]
+                : s.pendingDeletes,
+          };
         });
       },
 
@@ -198,10 +254,11 @@ export const useQuantoFico = create<QuantoFicoState>()(
           toParticipantId,
           amountCents,
           receiptUris,
-          date: new Date().toISOString(),
-          createdAt: new Date().toISOString(),
+          date: nowIso(),
+          createdAt: nowIso(),
+          updatedAt: nowIso(),
         };
-        set((s) => ({ payments: [payment, ...s.payments] }));
+        set((s) => ({ payments: [payment, ...s.payments], ...withDirty(eventId)(s) }));
         return payment;
       },
 
@@ -211,19 +268,26 @@ export const useQuantoFico = create<QuantoFicoState>()(
           if (payment && payment.receiptUris.length > 0) {
             void removeReceipts(payment.receiptUris);
           }
-          return { payments: s.payments.filter((p) => p.id !== id) };
+          return {
+            payments: s.payments.filter((p) => p.id !== id),
+            pendingDeletes:
+              payment && eventStillExists(s, payment.eventId)
+                ? [...s.pendingDeletes, { table: 'payments' as const, id }]
+                : s.pendingDeletes,
+          };
         });
       },
 
       importEvent: (payload) => {
         const eventId = createId();
-        const now = new Date().toISOString();
+        const now = nowIso();
         const participantIds = payload.ps.map(() => createId());
         const newParticipants: Participant[] = payload.ps.map((name, index) => ({
           id: participantIds[index]!,
           eventId,
           name: name.trim(),
           createdAt: now,
+          updatedAt: now,
         }));
         const newActivities: Activity[] = payload.a.map(([title, amountCents, payerIdx, splitIdx, date]) => ({
           id: createId(),
@@ -235,6 +299,7 @@ export const useQuantoFico = create<QuantoFicoState>()(
           receiptUris: [],
           date: date ?? now,
           createdAt: now,
+          updatedAt: now,
         }));
         const event: AppEvent = {
           id: eventId,
@@ -244,11 +309,13 @@ export const useQuantoFico = create<QuantoFicoState>()(
           endDate: payload.e,
           createdAt: now,
           finalizedAt: null,
+          updatedAt: now,
         };
         set((s) => ({
           events: [event, ...s.events],
           participants: [...s.participants, ...newParticipants],
           activities: [...s.activities, ...newActivities],
+          ...withDirty(event.id)(s),
         }));
         return event;
       },
@@ -260,10 +327,11 @@ export const useQuantoFico = create<QuantoFicoState>()(
             ...s.payments.flatMap((p) => p.receiptUris),
           ];
           if (receipts.length > 0) void removeReceipts(receipts);
-          return { events: [], participants: [], activities: [], payments: [] };
+          return { events: [], participants: [], activities: [], payments: [], dirtyEvents: [], pendingDeletes: [] };
         });
       },
-    }),
+      };
+    },
     {
       name: 'quanto-fico-state',
       storage: createJSONStorage(() => AsyncStorage),
@@ -272,6 +340,9 @@ export const useQuantoFico = create<QuantoFicoState>()(
         participants: s.participants,
         activities: s.activities,
         payments: s.payments,
+        dirtyEvents: s.dirtyEvents,
+        pendingDeletes: s.pendingDeletes,
+        lastSyncAt: s.lastSyncAt,
       }),
     },
   ),

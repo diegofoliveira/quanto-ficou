@@ -16,6 +16,8 @@ export interface AppEvent {
   createdAt: string;
   /** ISO — momento do fechamento do evento; ausente/null = aberto */
   finalizedAt?: string | null;
+  /** última alteração local (usada na sincronização, last-write-wins) */
+  updatedAt?: string;
 }
 
 export interface PaymentProfile {
@@ -39,6 +41,9 @@ export interface Participant {
   createdAt: string;
   /** como a pessoa recebe dinheiro — opcional até configurar */
   payment?: PaymentProfile | null;
+  /** conta logada vinculada a este participante (fase 2) */
+  userId?: string | null;
+  updatedAt?: string;
 }
 
 export interface Activity {
@@ -54,6 +59,7 @@ export interface Activity {
   receiptUris: string[];
   date: string; // ISO
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface Payment {
@@ -68,6 +74,13 @@ export interface Payment {
   receiptUris: string[];
   date: string; // ISO
   createdAt: string;
+  updatedAt?: string;
+}
+
+/** remoção local pendente de propagar ao servidor na sincronização */
+export interface PendingDelete {
+  table: 'events' | 'participants' | 'activities' | 'payments';
+  id: string;
 }
 
 export const eventKindLabel = (event: AppEvent): string => {
