@@ -26,6 +26,9 @@ export default function EventsScreen() {
   return (
     <Screen>
       <View style={styles.wrap}>
+        <Pressable onPress={() => router.push('/convite')} style={[styles.inviteRow, { backgroundColor: palette.chip }]}>
+          <Text style={{ color: palette.primary, fontWeight: '700', fontSize: 14 }}>🔗 Entrar em evento por convite</Text>
+        </Pressable>
         {events.length === 0 ? (
           <EmptyState
             icon="🧳"
@@ -94,6 +97,7 @@ export default function EventsScreen() {
 
 const styles = StyleSheet.create({
   wrap: { padding: 16, gap: 12, paddingBottom: 110 },
+  inviteRow: { alignItems: 'center', paddingVertical: 8, borderRadius: 12 },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   eventName: { fontSize: 18, fontWeight: '800', flexShrink: 1 },
   eventMeta: { fontSize: 13 },

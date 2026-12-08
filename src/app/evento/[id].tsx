@@ -69,6 +69,7 @@ export default function EventDetailScreen() {
           ) : null}
           <Button label="Relatório" variant="secondary" small onPress={() => router.push(`/evento/${id}/relatorio`)} />
           <Button label="Extrato" variant="secondary" small onPress={() => router.push(`/evento/${id}/extrato`)} />
+          <Button label="Convidar" variant="secondary" small onPress={() => router.push(`/evento/${id}/convite`)} />
         </View>
       </Card>
 

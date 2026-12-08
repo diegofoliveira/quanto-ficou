@@ -1,0 +1,123 @@
+import { useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+
+import { Badge, Button, Card, ErrorBanner, Input, ScrollScreen, SectionTitle } from '@/components/ui';
+import { formatBRL, formatPeriod } from '@/lib/format';
+import { parseInvite, parseInviteToken, type InvitePayload } from '@/lib/invite';
+import { eventKindLabel } from '@/lib/types';
+import { usePalette } from '@/lib/theme';
+import { useQuantoFico } from '@/lib/store';
+
+export default function JoinInviteScreen() {
+  const { d } = useLocalSearchParams<{ d?: string | string[] }>();
+  const incomingToken = Array.isArray(d) ? (d[0] ?? null) : (d ?? null);
+
+  const palette = usePalette();
+  const [pasted, setPasted] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const importEvent = useQuantoFico((s) => s.importEvent);
+
+  const payload: InvitePayload | null = useMemo(() => {
+    if (incomingToken) {
+      const token = parseInviteToken(incomingToken);
+      return token ? parseInvite(token) : null;
+    }
+    if (pasted.trim()) {
+      return parseInvite(pasted);
+    }
+    return null;
+  }, [incomingToken, pasted]);
+
+  const invalidIncoming = Boolean(incomingToken) && payload === null;
+
+  const totalOut = useMemo(
+    () => (payload ? payload.a.reduce((sum, [, cents]) => sum + (cents ?? 0), 0) : 0),
+    [payload],
+  );
+
+  const importNow = () => {
+    if (!payload) {
+      setError('Não entendi esse convite — verifique se copiou o texto/link inteiro.');
+      return;
+    }
+    const imported = importEvent(payload);
+    router.replace(`/evento/${imported.id}`);
+  };
+
+  return (
+    <ScrollScreen>
+      <Stack.Screen options={{ title: 'Entrar por convite' }} />
+
+      {!incomingToken ? (
+        <Card>
+          {error ? <ErrorBanner message={error} /> : null}
+          <Input
+            label="Convite (cole o link ou a mensagem inteira)"
+            value={pasted}
+            onChangeText={setPasted}
+            placeholder="quanto-fico://convite?d=... ou o texto do WhatsApp"
+            multiline
+          />
+          <View style={styles.buttonRow}>
+            <Button label="Abrir convite" onPress={importNow} disabled={payload === null} />
+          </View>
+          <Text style={[styles.caption, { color: palette.mutedText }]}>
+            Depois de receber o convite no WhatsApp/Telegram: segure a mensagem → copiar → cole aqui.
+            Em builds instalados, tocar no link abre o app direto.
+          </Text>
+        </Card>
+      ) : null}
+
+      {payload ? (
+        <>
+          <Card>
+            <View style={styles.headerRow}>
+              <View style={{ flexShrink: 1, gap: 2 }}>
+                <Text style={[styles.eventName, { color: palette.text }]}>{payload.n}</Text>
+                <Text style={[styles.caption, { color: palette.mutedText }]}>
+                  {payload.ps.length} {payload.ps.length === 1 ? 'pessoa' : 'pessoas'} ·{' '}
+                  {payload.a.length} {payload.a.length === 1 ? 'atividade' : 'atividades'}
+                </Text>
+              </View>
+              <Badge tone="brand">{eventKindLabel({ id: '', name: payload.n, kind: payload.k, startDate: payload.s, endDate: payload.e, createdAt: '' })}</Badge>
+            </View>
+            {payload.s || payload.e ? (
+              <Text style={[styles.caption, { color: palette.mutedText }]}>
+                {formatPeriod(payload.s ?? null, payload.e ?? null)}
+              </Text>
+            ) : null}
+            <Text style={[styles.caption, { color: palette.mutedText }]}>Total lançado: {formatBRL(totalOut)}</Text>
+            <Text style={[styles.caption, { color: palette.mutedText }]}>Com: {payload.ps.join(', ')}</Text>
+            <Text style={[styles.caption, { color: palette.mutedText }]}>
+              ⚠️ Comprovantes (fotos) e pagamentos não vem no convite — só na sincronização (em breve).
+            </Text>
+          </Card>
+
+          <View style={styles.buttonRow}>
+            <Button label="✅ Entrar no evento (criar cópia)" onPress={importNow} />
+            {!incomingToken ? (
+              <Button label="Trocar convite" variant="ghost" onPress={() => setPasted('')} />
+            ) : null}
+          </View>
+        </>
+      ) : null}
+
+      {invalidIncoming || error ? (
+        <Card>
+          <ErrorBanner
+            message={invalidIncoming && !error ? 'Este link parece de convite, mas está incompleto. Peça para reenviar ou cole o texto inteiro.' : 'Não entendi esse convite — verifique se copiou o texto/link inteiro.'}
+          />
+        </Card>
+      ) : null}
+    </ScrollScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  buttonRow: { gap: 8 },
+  caption: { fontSize: 13 },
+  headerRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 6 },
+  eventName: { fontSize: 20, fontWeight: '900' },
+});

@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { createId } from './format';
 import { removeReceipts } from './files';
+import type { InvitePayload } from './invite';
 import type { Activity, AppEvent, EventKind, Participant, Payment } from './types';
 
 interface NewEventInput {
@@ -54,6 +55,9 @@ interface QuantoFicoState {
 
   addPayment(input: NewPaymentInput): Payment;
   deletePayment(id: string): void;
+
+  /** importa uma cópia do evento recebida por convite (deep link/texto) */
+  importEvent(payload: InvitePayload): AppEvent;
 
   resetAll(): void;
 }
@@ -193,6 +197,44 @@ export const useQuantoFico = create<QuantoFicoState>()(
           }
           return { payments: s.payments.filter((p) => p.id !== id) };
         });
+      },
+
+      importEvent: (payload) => {
+        const eventId = createId();
+        const now = new Date().toISOString();
+        const participantIds = payload.ps.map(() => createId());
+        const newParticipants: Participant[] = payload.ps.map((name, index) => ({
+          id: participantIds[index]!,
+          eventId,
+          name: name.trim(),
+          createdAt: now,
+        }));
+        const newActivities: Activity[] = payload.a.map(([title, amountCents, payerIdx, splitIdx, date]) => ({
+          id: createId(),
+          eventId,
+          title: (title ?? '').trim(),
+          amountCents: Number.isFinite(amountCents) ? amountCents : 0,
+          paidByParticipantId: participantIds[payerIdx] ?? '',
+          splitWithParticipantIds: splitIdx.flatMap((index) => (participantIds[index] ? [participantIds[index]!] : [])),
+          receiptUris: [],
+          date: date ?? now,
+          createdAt: now,
+        }));
+        const event: AppEvent = {
+          id: eventId,
+          name: payload.n.trim(),
+          kind: payload.k,
+          startDate: payload.s,
+          endDate: payload.e,
+          createdAt: now,
+          finalizedAt: null,
+        };
+        set((s) => ({
+          events: [event, ...s.events],
+          participants: [...s.participants, ...newParticipants],
+          activities: [...s.activities, ...newActivities],
+        }));
+        return event;
       },
 
       resetAll: () => {
