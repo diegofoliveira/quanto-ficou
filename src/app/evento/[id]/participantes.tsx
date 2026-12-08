@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 
 import { Button, Card, Divider, EmptyState, ErrorBanner, Input, ScrollScreen, SectionTitle } from '@/components/ui';
+import { showAlert } from '@/lib/alert';
 import { usePalette } from '@/lib/theme';
 import { useQuantoFico } from '@/lib/store';
 
@@ -56,13 +57,13 @@ export default function ParticipantsScreen() {
       ).length +
       payments.filter((p) => p.fromParticipantId === participantId || p.toParticipantId === participantId).length;
     if (referenceCount > 0) {
-      Alert.alert(
+      showAlert(
         'Não dá para remover',
         `${participantName} aparece em ${referenceCount} lançamentos (atividades e/ou pagamentos). Exclua ou corrija esses registros primeiro.`,
       );
       return;
     }
-    Alert.alert('Remover participante', `Remover ${participantName}?`, [
+    showAlert('Remover participante', `Remover ${participantName}?`, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Remover', style: 'destructive', onPress: () => removeParticipant(participantId) },
     ]);

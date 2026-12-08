@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PickerActions, ParticipantPicker } from '@/components/participant-picker';
 import { Button, Card, Chip, ErrorBanner, Input, SectionTitle } from '@/components/ui';
@@ -99,6 +99,11 @@ export function ActivityForm({ eventId, participants, activity, onDone }: Props)
   };
 
   const askPhotoSource = () => {
+    if (Platform.OS === 'web') {
+      // no navegador vai direto para a galeria (a câmera web é limitada)
+      void pickGallery();
+      return;
+    }
     Alert.alert('Comprovante', 'De onde você quer pegar a foto?', [
       { text: 'Câmera 📷', onPress: () => void pickCamera() },
       { text: 'Galeria 🖼️', onPress: () => void pickGallery() },

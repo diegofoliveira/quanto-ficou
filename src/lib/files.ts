@@ -1,4 +1,5 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import { Platform } from 'react-native';
 
 const RECEIPTS_DIR_NAME = 'receipts';
 
@@ -23,9 +24,14 @@ function sanitizeExtension(extension: string): string {
 /**
  * Copia a foto escolhida (uri temporária da câmera/galeria) para a pasta
  * Documents/receipts do app, devolvendo a uri permanente.
+ * Na web não existem arquivos permanentes: devolve a uri do navegador
+ * (válida na sessão; persistência delas chega com a fase 2/upload).
  */
 export async function saveReceipt(sourceUri: string): Promise<string> {
   if (!sourceUri) throw new Error('uri vazia');
+  if (Platform.OS === 'web') {
+    return sourceUri;
+  }
   const dir = receiptsDirectory();
   const source = new File(sourceUri);
   if (!source.exists) throw new Error('foto não encontrada');
@@ -40,6 +46,9 @@ export async function saveReceipt(sourceUri: string): Promise<string> {
 
 /** Apaga silenciosamente as fotos de comprovante de um ou mais uris. */
 export async function removeReceipts(uris: string[]): Promise<void> {
+  if (Platform.OS === 'web') {
+    return; // uris de blob da web não são apagadas pelo app
+  }
   for (const uri of uris) {
     try {
       const file = new File(uri);

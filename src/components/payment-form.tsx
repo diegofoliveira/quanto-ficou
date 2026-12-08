@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, Card, Chip, ErrorBanner, SectionTitle } from '@/components/ui';
 import { removeReceipts, saveReceipt } from '@/lib/files';
@@ -100,6 +100,11 @@ export function PaymentForm({ participants, outstandingByPair, initialPair, onDo
   };
 
   const askPhotoSource = () => {
+    if (Platform.OS === 'web') {
+      // no navegador vai direto para a galeria (a câmera web é limitada)
+      void pickGallery();
+      return;
+    }
     Alert.alert('Comprovante do pagamento', 'De onde você quer pegar a foto?', [
       { text: 'Câmera 📷', onPress: () => void pickCamera() },
       { text: 'Galeria 🖼️', onPress: () => void pickGallery() },
